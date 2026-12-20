@@ -1,13 +1,13 @@
 BasicInfo:
-  Title                   : "3dslibris"
+  Title                   : "Manga3DS"
   CompanyCode             : "00"
-  ProductCode             : "CTR-H-3DLB"
+  ProductCode             : "CTR-H-MG3S"
   ContentType             : Application
   Logo                    : Homebrew
 
 TitleInfo:
   Category                : Application
-  UniqueId                : 0x3D51B
+  UniqueId                : 0xF4A73
 
 RomFs:
   RootPath                : $(APP_ROMFS)
@@ -152,7 +152,9 @@ AccessControlInfo:
    - mcu::HWC
    - ndm:u
    - ptm:u
-   # - soc:U # sockets
+   - soc:U # sockets
+   - ac:u
+   - ps:ps
    # - http:C # download content
    # - ssl:C
    # - pxi:dev # low level processor

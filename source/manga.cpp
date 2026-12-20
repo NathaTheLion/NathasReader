@@ -23,6 +23,7 @@
 #include "formats/common/pdf_view_utils.h"
 #include "shared/battery_utils.h"
 namespace m3 {
+#include "manga_language.inc"
 #include "manga_canvas.inc"
 bool stop=false,cancel=false;
 string err;
@@ -30,19 +31,20 @@ void display(string title,const List&items,int index,string tip,string detail=""
  Canvas top(GFX_TOP),bot(GFX_BOTTOM);
  top.rect(0,0,400,240,bg);strip.draw(top);
  top.rect(20,54,30,3,red);
- top.label(18,70,title.substr(0,28),white,2);
+ top.label(18,70,tr(title).substr(0,28),white,2);
  if(detail.empty()&&!items.empty())detail=items[index];
+ detail=tr(detail);
  for(int i=0;i<4&&i*44<(int)detail.size();i++)top.label(20,118+i*15,detail.substr(i*44,44));
  if(percent>=0){top.rect(20,186,360,5,panel);top.rect(20,186,360*percent/100,5,red);}
- top.label(20,211,tip,muted);
+ top.label(20,211,tr(tip),muted);
  bot.rect(0,0,320,240,bg);
  int start=index/8*8;
  for(int i=start;i<min(start+8,(int)items.size());i++){
   int y=8+(i-start)*25;
   bot.rect(8,y,304,23,index==i?red:panel);
-  bot.label(16,y+8,(index==i?"> ":"  ")+items[i].substr(0,34),index==i?bg:white);
+  bot.label(16,y+8,(index==i?"> ":"  ")+tr(items[i]).substr(0,34),index==i?bg:white);
  }
- bot.label(11,220,items.empty()?"B  Cancelar":"A  Elegir    B  Atras",muted);
+ bot.label(11,220,tr(items.empty()?"B  Cancelar":"A  Elegir    B  Atras"),muted);
  if(!items.empty())bot.label(221,220,to_string(index+1)+"/"+to_string(items.size()),white);
  gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
 }
@@ -69,7 +71,7 @@ int pick(string title,const List&items,int&pos,string tip="",string detail="",u3
 void notice(string msg){if(!stop&&!cancel){int n=0;pick("Manga3DS",{"Volver"},n,"A / B  Volver",msg);}}
 string keyinput(){
  SwkbdState kb;char s[96]={};
- swkbdInit(&kb,SWKBD_TYPE_NORMAL,2,70);swkbdSetHintText(&kb,"Buscar manga");
+ swkbdInit(&kb,SWKBD_TYPE_NORMAL,2,70);swkbdSetHintText(&kb,tr("Buscar manga").c_str());
  swkbdSetValidation(&kb,SWKBD_NOTEMPTY_NOTBLANK,0,0);
  return swkbdInputText(&kb,s,sizeof s)==SWKBD_BUTTON_CONFIRM?s:"";
 }
@@ -90,6 +92,20 @@ bool save(string name,const List&v){
  remove(old.c_str());rename(file.c_str(),old.c_str());
  if(rename(tmp.c_str(),file.c_str())){rename(old.c_str(),file.c_str());return false;}
  remove(old.c_str());return true;
+}
+static bool languageReady=false;
+static void chooseLanguage(bool first){
+ int pos=english?1:0;
+ int selected=pick("Idioma / Language",{"Espanol","English"},pos,"A  OK");
+ if(selected<0){if(first)stop=false;return;}
+ if(save("language",{selected==1?"en":"es"})){english=selected==1;languageReady=true;}
+ else notice("Error de escritura");
+}
+static void initLanguage(){
+ if(languageReady)return;
+ auto v=load("language");
+ if(!v.empty()&&(v[0]=="en"||v[0]=="es")){english=v[0]=="en";languageReady=true;return;}
+ chooseLanguage(true);
 }
 void recent(string file){List v=load("history");v.erase(remove(v.begin(),v.end(),file),v.end());v.insert(v.begin(),file);if(v.size()>300)v.resize(300);if(!save("history",v))notice("No se pudo guardar el historial.");}
 int progress(void*,curl_off_t,curl_off_t,curl_off_t,curl_off_t){

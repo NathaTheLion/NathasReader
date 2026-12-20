@@ -534,7 +534,7 @@ void bar(Canvas&b){
  for(int i=0;i<5;i++){
   int cx=41+i*59;
   if(i==tab){box(b,cx-27,3,54,22,0x36131f,6);b.rect(cx-12,26,24,2,red);}
-  b.label(cx-Canvas::width(tabs[i])/2,10,tabs[i],i==tab?white:muted);
+  b.label(cx-Canvas::width(tr(tabs[i]))/2,10,tr(tabs[i]),i==tab?white:muted);
  }
 }
 void lines(Canvas&c,int x,int y,string text,const ink::Font &font,int width,int count,int step,int color){
@@ -553,6 +553,7 @@ void lines(Canvas&c,int x,int y,string text,const ink::Font &font,int width,int 
  }
 }
 void info(string s,string note,string help){
+ note=tr(note);help=tr(help);
  Canvas t(GFX_TOP);t.rect(0,0,400,240,bg);
  string u=owner(s);
  for(int y=27;y<211;y++){
@@ -569,7 +570,7 @@ void info(string s,string note,string help){
   }
   t.rect(18,40,114,162,0x9b1633);
   cover(t,u,13,35,114,162);
-  string source=starts(u,"https")?base(u)==K?"MangaKatana":"MangaPill":"En la consola";
+  string source=starts(u,"https")?base(u)==K?"MangaKatana":"MangaPill":tr("En la consola");
   t.rect(147,41,3,11,red);t.type(155,38,source,white,ink::small);
   lines(t,146,59,titleOf(u),ink::large,240,3,23,white);
   box(t,147,135,min(236,Canvas::width(note)+16),20,0x501429,5);
@@ -603,14 +604,14 @@ int chapterView(string parent,const List&chapters,int&pos,Network &net){
   if(pos!=lastPos){
    visible.clear();info(parent,"Cap. "+num(chapters[pos]),"L/R 30   X Guardar serie   START Salir");
    Canvas b(GFX_BOTTOM);b.rect(0,0,320,240,0);b.rect(0,0,320,30,panel);b.label(9,11,"<",red);
-   b.label(32,11,titleOf(parent).substr(0,24));b.label(240,11,fav?"Guardada":"+ Guardar",red);
-   b.label(10,40,"Capitulos   "+to_string(start+1)+" - "+to_string(min(start+30,count))+" / "+to_string(count),muted);
+   b.label(32,11,titleOf(parent).substr(0,24));b.label(240,11,tr(fav?"Guardada":"+ Guardar"),red);
+   b.label(10,40,tr("Capitulos")+"   "+to_string(start+1)+" - "+to_string(min(start+30,count))+" / "+to_string(count),muted);
    for(int i=start;i<min(start+30,count);i++){
     int x=9+i%6*51,y=56+(i-start)/6*30;box(b,x,y,46,26,i==pos?red:panel);
     string n=num(chapters[i]).substr(0,5);b.label(x+22-Canvas::width(n)/2,y+9,n);
     if(binary_search(downloaded.begin(),downloaded.end(),filename(parent,chapters[i])))b.rect(x+39,y+3,4,4,0x55db99);
    }
-   box(b,9,210,302,26,red);b.label(103,219,"A  Leer     Y  Descargar");present(); lastPos=pos;
+   box(b,9,210,302,26,red);b.label(103,219,tr("A  Leer     Y  Descargar"));present(); lastPos=pos;
   }
   gspWaitForVBlank();hidScanInput();u32 k=hidKeysDown(),r=k|hidKeysDownRepeat();
   if(k&KEY_START){gridCancel18();stop=true;return -1;}if(k&KEY_B){gridCancel18();return -1;}if(k&KEY_X){gridCancel18();return -2;}if(k&KEY_Y){gridCancel18();return -3;}if(k&KEY_A){audit19::begin("grid");return pos;}

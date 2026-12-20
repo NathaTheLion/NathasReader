@@ -58,7 +58,7 @@ void diagnostics23(Network &net){
   if(stop||cancel)break;
   Canvas a(GFX_TOP),d(GFX_BOTTOM);
   a.rect(0,0,400,240,bg);d.rect(0,0,320,240,bg);
-  a.label(16,18,"Estado de fuentes",white,2);
+  a.label(16,18,tr("Estado de fuentes"),white,2);
   for(int i=0;i<2;++i){
    const auto &r=rows[i];int y=60+i*74;
    bool slow=r.ms>=6000;
@@ -66,12 +66,12 @@ void diagnostics23(Network &net){
    a.rect(16,y,368,64,panel);a.rect(16,y,4,64,color);
    a.label(30,y+10,name23(i?P:K),white);
    a.label(250,y+10,to_string(r.ms)+" ms",muted);
-   a.label(30,y+34,r.ok?(slow?"Lenta":"Disponible"):"Fallo en "+r.stage,color);
+   a.label(30,y+34,r.ok?tr(slow?"Lenta":"Disponible"):tr("Fallo en ")+tr(r.stage),color);
   }
-  a.label(16,216,"Prueba desde esta consola",muted);
-  d.label(18,38,"Busqueda, ficha, capitulo e imagen");
-  d.label(18,72,"Si fallan ambas, revisa el Wi-Fi.",muted);
-  d.label(18,190,"A  Repetir       B  Volver",white);
+  a.label(16,216,tr("Prueba desde esta consola"),muted);
+  d.label(18,38,tr("Busqueda, ficha, capitulo e imagen"));
+  d.label(18,72,tr("Si fallan ambas, revisa el Wi-Fi."),muted);
+  d.label(18,190,tr("A  Repetir       B  Volver"),white);
   gfxFlushBuffers();gfxSwapBuffers();
   bool repeat=false;
   while(aptMainLoop()){

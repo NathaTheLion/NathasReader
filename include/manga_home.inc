@@ -75,6 +75,7 @@ List history12(map<string,string>&alternates,map<string,string>&locals){
 }
 int cursor[5]={},shelf=0;
 string menu(){
+ initLanguage();
  Network net;Covers12 loader;
  if(feed.empty())for(auto &u:load("feedP"))if(series(u,P))feed.push_back(u);
  if(feedK.empty())for(auto &u:load("feedK"))if(series(u,K))feedK.push_back(u);
@@ -98,10 +99,10 @@ string menu(){
   if(!feedK.empty()&&mode!=2){rows.push_back(feedK);heads.push_back("Novedades / MangaKatana");}
   if(rows.empty()){rows.push_back({"Buscar manga"});heads.push_back("Explorar");}
   shelf=min(shelf,(int)rows.size()-1);
-  List settings={"Fuente   /   "+modes[mode],"Abrir guardados","Comprobar fuentes",string("Logs de prueba   /   ")+(audit19::logging23()?"ON":"OFF"),"Salir de Manga3DS"};
+  List settings={"Fuente   /   "+modes[mode],"Abrir guardados","Comprobar fuentes",string("Logs de prueba   /   ")+(audit19::logging23()?"ON":"OFF"),"Idioma / Language","Salir de Manga3DS"};
   List&v=tab==0?rows[shelf]:tab==1?results:tab==2?hist:tab==3?files:settings;
   int &p=cursor[tab];p=max(0,min(p,(int)v.size()-1));
-  int first=tab==4?0:tab==0?max(0,p-3):tab==1?p/8*8:p/3*3;
+  int first=tab==4?max(0,p-4):tab==0?max(0,p-3):tab==1?p/8*8:p/3*3;
   int rowStart=max(0,shelf-1);
   if(shelf==0)rowStart=0;
   bool refresh=false;
@@ -119,30 +120,30 @@ string menu(){
     info(tab==4||item=="Buscar manga"?"":item,desc,tab==4?"A Cambiar   B Inicio   START Salir":tab==3?"Y Eliminar   A Abrir   L/R Pestanas":historyTab?"A Continuar   Y Capitulos   B Atras":"L/R Pestanas   X Buscar   A Abrir   B Atras");
     if(tab==0&&item=="Buscar manga"){
      box(b,10,39,300,30,0x222222,12);
-     b.label(21,50,"X",red);b.label(42,50,"Buscar manga...");
-     b.label(10,88,mode==1?"MangaKatana":"Novedades / MangaPill");
-     if(mode==1)b.label(10,118,"Pulsa X para buscar una serie",muted);
+     b.label(21,50,"X",red);b.label(42,50,tr("Buscar manga..."));
+     b.label(10,88,tr(mode==1?"MangaKatana":"Novedades / MangaPill"));
+     if(mode==1)b.label(10,118,tr("Pulsa X para buscar una serie"),muted);
      else for(int i=0;i<4;i++){box(b,10+i*76,108,68,96,panel);b.rect(10+i*76,211,50,5,0x222222);}
     }else if(tab==0){
      for(int j=rowStart;j<min(rowStart+2,(int)rows.size());j++){
       int y=33+(j-rowStart)*103;
       b.rect(13,y+1,3,10,j==shelf?red:muted);
-      b.label(21,y+1,heads[j],j==shelf?white:muted);
+      b.label(21,y+1,tr(heads[j]),j==shelf?white:muted);
       string count=to_string(rows[j].size());
       b.label(300-Canvas::width(count),y+1,count,muted);
       int a=j==shelf?first:0;
       for(int q=a;q<min(a+4,(int)rows[j].size());q++)cover(b,rows[j][q],16+(q-a)*76,y+17,58,80,j==shelf&&q==p);
      }
     }else if(tab==1){
-     box(b,10,37,300,28,0x222222,11);b.label(20,47,"X",red);b.label(42,47,query.empty()?"Buscar manga...":query.substr(0,30));
+     box(b,10,37,300,28,0x222222,11);b.label(20,47,"X",red);b.label(42,47,query.empty()?tr("Buscar manga..."):query.substr(0,30));
      for(int q=first;q<min(first+8,(int)v.size());q++)cover(b,v[q],17+(q%4)*76,72+(q-first)/4*85,55,77,q==p);
     }else{
      for(int q=first;q<min(first+(tab==4?5:3),(int)v.size());q++){
       if(tab==4){
-       int y=36+q*38;
+       int y=36+(q-first)*38;
        box(b,11,y,298,34,p==q?0x38121e:panel,6);
        if(p==q)b.rect(11,y+5,3,24,red);
-       b.label(24,y+10,v[q]);b.label(283,y+10,p==q?"A":">",p==q?red:muted);
+       b.label(24,y+10,tr(v[q]));b.label(283,y+10,p==q?"A":">",p==q?red:muted);
        continue;
       }
       int y=38+(q-first)*64;box(b,9,y,302,60,q==p?0x2a1218:panel);if(q==p)b.rect(9,y+4,3,52,red);
@@ -183,7 +184,7 @@ string menu(){
      if(yy>=0&&yy%103<80){int row=rowStart+yy/103;
       if(row<(int)rows.size()){n=(row==shelf?first:0)+(x-16)/76;
        if(row!=shelf&&n<(int)rows[row].size()){shelf=row;p=n;dirty=true;break;}}}
-    }else if(tab==4&&y>=36&&y<226)n=(y-36)/38;
+    }else if(tab==4&&y>=36&&y<226)n=first+(y-36)/38;
     else if(tab>=2&&y>=38&&y<230)n=first+(y-38)/64;
     if(n>=0&&n<(int)v.size()){if(n==p)open=true;else{p=n;dirty=true;break;}}
    }
@@ -198,7 +199,8 @@ string menu(){
     if(!grid&&tab!=4)audit19::begin(grid?"grid":tab==3?"local":historyTab?(locals.count(v[p])?"history_local":"history"):"menu");
     dirty=true;loader.clear();if(grid)gridCancel18();
     if(tab==4){
-     if(p==4)return "";
+     if(p==5)return "";
+     if(p==4){chooseLanguage(false);break;}
      if(p==2){prediction17.reset();diagnostics23(net);break;}
      if(p==3){audit19::flushAll();audit19::toggle23();break;}
      if(p==0){mode=(mode+1)%3;if(!save("source",{to_string(mode)}))notice("Error de escritura");}

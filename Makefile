@@ -86,7 +86,7 @@ endif
 GFXBUILD	:=	$(BUILD)
 
 DEFAULT_APP_TITLE	:=	Manga3DS
-DEFAULT_APP_DESCRIPTION	:= Manga3DS 0.1 RC - AUDIT23
+DEFAULT_APP_DESCRIPTION	:= Manga3DS 0.1
 DEFAULT_APP_AUTHOR	:=	comadreja + Rigle
 APP_TITLE_OVERRIDE	?=
 APP_DESCRIPTION_OVERRIDE ?=
@@ -144,8 +144,8 @@ endif
 CIA_RSF		:=	assets/cia/build-cia.rsf
 CIA_DEBUG_RSF	:=	assets/cia/build-cia-debug.rsf
 CIA_SAFE_DEBUG_RSF	:=	assets/cia/build-cia-safe-debug.rsf
-CIA_BANNER_IMG	:=	assets/release/banner.png
-CIA_BANNER_WAV	:=	assets/cia/BannerAudio.wav
+CIA_BANNER_IMG	:=	assets/release/manga-home.png
+CIA_BANNER_WAV	:=	assets/cia/manga-home.wav
 CIA_LOGO	:=	assets/cia/logo.bcma.lz
 CIA_TMPDIR	:=	$(BUILD)/cia
 CIA_BANNER_BIN	:=	$(CIA_TMPDIR)/banner.bin
