@@ -1,0 +1,105 @@
+/*
+    3dslibris - book_xml_screen_advance.h
+
+    Screen advancement and block spacing queue. Extracted from book_xml_parser.cpp.
+
+    Covers: linefeed, page/screen overflow, pending block spacing model,
+    and the FlushPendingBlockSpacingBeforeContent algorithm.
+*/
+
+#pragma once
+
+struct parsedata_t;
+struct SpreadCarry;
+class Book;
+
+namespace book_xml_css_style_utils {
+struct MarginTopResult;
+}
+
+namespace book_xml_screen_advance {
+
+// Emit a '\n' token and advance pen to the next line.
+void Linefeed(parsedata_t *p);
+
+// True if the last two bytes in the page buffer are both '\n' (blank line).
+bool Blankline(parsedata_t *p);
+
+// Emit a linefeed only if the current line has content and is not already blank.
+void ApplyClearBreak(parsedata_t *p);
+
+// True only when no drawable content has been placed on the current screen/page
+// since the last advance. Checking pen.y is not sufficient; use this instead.
+bool IsCurrentReadingScreenVisuallyEmpty(const parsedata_t *p);
+// Number of blank lines that are the only thing drawn so far on the current
+// screen (paragraph alignment markers aside), or 0 if anything else moved the
+// pen there.
+int BlankLinesOpeningScreen(const parsedata_t *p);
+// Removes those line feeds and moves the pen back up by as many lines.
+void DropBlankLinesOpeningScreen(parsedata_t *p, int lines);
+
+// Zero out all pending block-spacing state.
+void ClearPendingBlockSpacing(parsedata_t *p);
+
+// If the current pen position would push past the bottom margin after
+// adding lineheight, commit the current screen to a Page (if screen==1)
+// or emit a TEXT_SCREEN_BREAK marker (if screen==0) and reset pen.
+void AdvanceParsedPageOnOverflow(parsedata_t *p, int lineheight);
+
+// Commit the current screen/page and reset pen to the top of the next screen.
+void AdvanceParsedScreen(parsedata_t *p);
+
+// Append the page held in p->spread_carry (if any) to the book. Every path
+// that appends a page of the current document calls this first, so the held
+// page keeps its place ahead of the document's own pages.
+void FlushSpreadCarry(parsedata_t *p);
+
+// Same for owners of the carry that have no parser state (end of a spine).
+// Anchors held with the page are registered on the page that follows it, or
+// on the held page itself when nothing follows (\a last_page).
+void FlushSpreadCarryToBook(Book *book, SpreadCarry *carry, bool last_page);
+
+// Record an anchor of the current document: registered at once, or held with
+// the carry when a page is pending so it resolves to where the content lands.
+// A TOC fragment target first flushes the carry so its chapter opens a page.
+void RegisterAnchor(parsedata_t *p, const char *anchor_id);
+
+// Hold the current page, whose first screen has content, instead of appending
+// it, so a full-page image that comes next can take its free second screen.
+// Needs p->spread_carry and screen 0 with drawable content. Resets the page
+// buffer like a flush. Returns false (and does nothing) otherwise.
+bool HoldPageForSpreadBreak(parsedata_t *p, bool barrier);
+
+// Move the held page in front of the current (still empty) page buffer and
+// continue on its second screen. Returns false when the held page cannot be
+// combined with the buffer; the caller then flushes it.
+bool MergeSpreadCarryOntoSecondScreen(parsedata_t *p);
+
+// Force a page break unconditionally (used for CSS page-break-before/after).
+void ForcePageBreak(parsedata_t *p);
+
+// Force a full logical page break. Ensures the next content starts at the top
+// of screen 0 (new Page), not at the top of screen 1.
+void ForceHardPageBreak(parsedata_t *p);
+
+// Queue layout-only block spacing (mandatory break + optional extra lines).
+// lines >= 1. from_css=true when sourced from an explicit CSS margin property.
+void QueueBlockSpacingLines(parsedata_t *p, int lines, const char *tag,
+                            const char *reason, bool from_css);
+
+// Suppress optional spacing only (mandatory break is preserved).
+void SuppressPendingBlockSpacingFromCss(parsedata_t *p, const char *tag,
+                                        const char *reason);
+
+// Queue spacing derived from a parsed CSS margin value.
+void QueueBlockSpacingFromMarginResult(
+    parsedata_t *p, const char *tag, const char *reason,
+    const book_xml_css_style_utils::MarginTopResult &mtr,
+    int line_h, int default_lf);
+
+// Flush all pending block spacing just before real content is emitted.
+// Uses the two-phase content-aware algorithm (see implementation for details).
+void FlushPendingBlockSpacingBeforeContent(parsedata_t *p,
+                                           const char *next_tag);
+
+} // namespace book_xml_screen_advance

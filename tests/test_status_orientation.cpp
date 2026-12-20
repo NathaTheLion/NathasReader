@@ -1,0 +1,240 @@
+#include <3ds.h>
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+#include <list>
+#include <ctime>
+#include <memory>
+#include <string>
+#include <vector>
+#include "app/app_mode.h"
+#include "app/status_controller.h"
+#include "app/status_layout_utils.h"
+#include "shared/app_flow_utils.h"
+#include "shared/orientation_utils.h"
+#include "shared/text_access_lock.h"
+#include "test_assert.h"
+
+static const int TEXT_STYLE_BROWSER = 1;
+
+#include "reader/back_stack.h"
+#include "reader/reader_controls.h"
+struct Page {
+  enum { IMAGE = 1 };
+  struct Selectable { int kind, href_id; };
+  std::vector<Selectable> items;
+  const std::vector<Selectable> &GetRenderedSelectables() const { return items; }
+};
+
+struct Book {
+  bool fixed = false;
+  reader::BackStack back;
+  reader::BackStack &GetNavBackStack() { return back; }
+  const reader::BackStack &GetNavBackStack() const { return back; }
+  u8 orientation = orientation_utils::ORIENT_LANDSCAPE;
+  Page page;
+  std::list<unsigned short> bookmarks;
+  std::list<unsigned short> &GetBookmarks() { return bookmarks; }
+  bool IsPdf() const { return fixed; }
+  bool IsCbz() const { return false; }
+  bool IsFixedLayout() const { return fixed; }
+  bool HasReadingPaceEstimate() const { return false; }
+  int EstimateRemainingBookMinutes() const { return -1; }
+  int EstimateRemainingChapterMinutes() const { return -1; }
+  int GetPageCount() const { return 10; }
+  int GetPosition() const { return 2; }
+  int GetFocusedInlineLinkIndex() const { return -1; }
+  u8 GetOrientation() const { return orientation; }
+  Page *GetPage() { return &page; }
+};
+
+struct Text {
+  struct Printed { std::string value; u16 *screen; int x, y; };
+  struct Cleared { u16 *screen; int x0, y0, x1, y1; };
+  struct Margins { int bottom = 36; } margin;
+  u16 left{}, right{};
+  u16 *screenleft = &left, *screenright = &right, *screen = screenleft;
+  u8 orientation = orientation_utils::ORIENT_LANDSCAPE;
+  int style = 7, x = 0, y = 0;
+  std::vector<Printed> printed;
+  std::vector<Cleared> cleared;
+  u8 GetOrientation() const { return orientation; }
+  u16 *GetScreen() const { return screen; }
+  void SetScreen(u16 *value) { screen = value; }
+  int GetStyle() const { return style; }
+  void SetStyle(int value) { style = value; }
+  int GetHeight() const { return 12; }
+  int LogicalWidth() const {
+    return orientation_utils::IsLandscape(orientation)
+        ? (screen == screenleft ? 400 : 320) : 240;
+  }
+  int LogicalHeight() const {
+    return orientation_utils::IsLandscape(orientation)
+        ? 240 : (screen == screenleft ? 400 : 320);
+  }
+  int GetStringWidth(const char *value, int) const { return std::strlen(value) * 6; }
+  u16 GetFgColor() const { return 0; }
+  void SetPen(int px, int py) { x = px; y = py; }
+  void PrintString(const char *value) {
+    printed.push_back(Printed{value, screen, x, y});
+  }
+  void ClearRect(int x0, int y0, int x1, int y1) {
+    cleared.push_back(Cleared{screen, x0, y0, x1, y1});
+  }
+  void DrawRect(int, int, int, int, u16) {}
+  void FillRect(int, int, int, int, u16) {}
+};
+
+struct Prefs { bool show_time_remaining = false, time24h = true; };
+struct App {
+  std::unique_ptr<Text> ts{new Text};
+  Prefs settings;
+  Prefs *prefs = &settings;
+  Book *book = nullptr;
+  AppMode mode = AppMode::Opening;
+  AppMode GetMode() const { return mode; }
+  Book *GetCurrentBook() const { return book; }
+  bool IsInlineLinkFocusActive() const { return false; }
+};
+
+long long dslibris_test_clock = 1000;
+long long dslibris_test_clock_step = 0;
+static int battery_reads = 0;
+static bool battery_available = false;
+namespace battery_utils {
+bool ReadBatteryState(u8 *percent, bool *charging, bool *approx) {
+  ++battery_reads;
+  *percent = 42; *charging = false; *approx = false;
+  return battery_available;
+}
+void FormatBatteryString(char *out, size_t size, u8 percent, bool, bool) {
+  std::snprintf(out, size, "%u%%", percent);
+}
+}
+
+static const char *kOpeningStatusLabel = "opening";
+#include "status_orientation_under_test.inc"
+namespace app_flow_utils {
+#include "status_snapshot_under_test.inc"
+}
+
+static void CheckOpening(u8 orientation) {
+  App app;
+  auto &text = *app.ts;
+  text.orientation = orientation;
+  StatusController status(app);
+  status.UpdateStatus();
+  const bool landscape = orientation_utils::IsLandscape(orientation);
+  const int width = landscape ? 320 : 240;
+  const int height = landscape ? 240 : 400;
+  u16 *expected_screen = landscape ? text.screenright : text.screenleft;
+  test::ExpectEq("opening draws one HUD strip", text.cleared.size(), 1);
+  for (const auto &rect : text.cleared) {
+    test::ExpectTrue("opening HUD uses the active screen", rect.screen == expected_screen);
+    test::ExpectTrue("opening HUD clearing stays within logical screen",
+                     rect.x0 >= 0 && rect.y0 >= 0 && rect.x1 <= width && rect.y1 <= height);
+  }
+  test::ExpectEq("opening prints clock and state", text.printed.size(), 2);
+  bool found_opening = false;
+  for (const auto &line : text.printed) {
+    test::ExpectTrue("opening text uses the active screen", line.screen == expected_screen);
+    test::ExpectTrue("opening text is visible within logical screen",
+                     line.x >= 0 && line.x + (int)line.value.size() * 6 <= width &&
+                         line.y - text.GetHeight() >= 0 && line.y <= height);
+    found_opening |= line.value == "opening";
+  }
+  test::ExpectTrue("opening state remains visible without current book", found_opening);
+  test::ExpectTrue("HUD restores screen", text.screen == text.screenleft);
+  test::ExpectEq("HUD restores style", text.style, 7);
+  test::ExpectEq("HUD restores margin", text.margin.bottom, 36);
+}
+
+static void CheckBatteryRefreshBudget() {
+  App app;
+  Book book;
+  app.book = &book;
+  app.mode = AppMode::Book;
+  app.ts->orientation = orientation_utils::ORIENT_TURNED_RIGHT;
+  StatusController status(app);
+  battery_reads = 0;
+  battery_available = true;
+  status.UpdateStatus();
+  for (int i = 0; i < 20; ++i) {
+    dslibris_test_clock += 100;
+    status.RequestStatusRedraw();
+    status.UpdateStatus();
+  }
+  test::ExpectEq("forced HUD redraws reuse the battery sample", battery_reads, 1);
+  int displayed = 0;
+  for (const auto &line : app.ts->printed) displayed += line.value == "42%";
+  test::ExpectEq("battery stays visible on every redraw", displayed, 21);
+  dslibris_test_clock += 30000;
+  battery_available = false;
+  status.RequestStatusRedraw(); status.UpdateStatus();
+  test::ExpectEq("battery refreshes after its interval", battery_reads, 2);
+  status.RequestStatusRedraw(); status.UpdateStatus();
+  test::ExpectEq("unavailable service is not retried every page", battery_reads, 2);
+  dslibris_test_clock += 30000;
+  battery_available = true;
+  status.RequestStatusRedraw(); status.UpdateStatus();
+  test::ExpectEq("battery service is retried after its interval", battery_reads, 3);
+  battery_available = false;
+}
+
+// Issue #198: while the async parse owns the shared Text, the HUD must not
+// touch it (the parser reads its margins and height) and must repaint later.
+static void CheckParseOwnsText() {
+  App app;
+  StatusController status(app);
+  text_access::LockForParse();
+  bool touched = false;
+  {
+    status.UpdateStatus();
+    touched = !app.ts->printed.empty() || !app.ts->cleared.empty() ||
+              app.ts->style != 7 || app.ts->margin.bottom != 36;
+  }
+  test::ExpectTrue("HUD leaves the Text alone while a parse owns it", !touched);
+  status.UpdateStatus();
+  test::ExpectTrue("HUD keeps retrying while a parse owns it", app.ts->printed.empty());
+  text_access::UnlockForParse();
+  status.UpdateStatus();
+  test::ExpectEq("HUD is drawn on the first frame after the parse releases",
+                 app.ts->cleared.size(), 1);
+  test::ExpectEq("HUD restores margin after the deferred draw",
+                 app.ts->margin.bottom, 36);
+}
+
+int main() {
+  CheckParseOwnsText();
+  CheckOpening(orientation_utils::ORIENT_LANDSCAPE);
+  CheckOpening(orientation_utils::ORIENT_TURNED_LEFT);
+  CheckOpening(orientation_utils::ORIENT_TURNED_RIGHT);
+  App app;
+  Book fixed;
+  fixed.fixed = true;
+  app.book = &fixed;
+  app.mode = AppMode::Book;
+  StatusController status(app);
+  status.UpdateStatus();
+  test::ExpectEq("fixed-layout book retains clock and page HUD", app.ts->cleared.size(), 2);
+  test::ExpectStrEq("fixed-layout book retains page counter",
+                     app.ts->printed.back().value.c_str(), "3/10");
+  {
+    App reflow_app;
+    Book reflow;
+    reflow.fixed = false;
+    reflow_app.book = &reflow;
+    reflow_app.mode = AppMode::Book;
+    StatusController hud(reflow_app);
+    hud.UpdateStatus();
+    test::ExpectStrEq("landscape reflow HUD without bookmark",
+                      reflow_app.ts->printed.back().value.c_str(), "3/10");
+    reflow.bookmarks.push_back(2);
+    hud.RequestStatusRedraw();
+    hud.UpdateStatus();
+    test::ExpectStrEq("landscape reflow HUD marks bookmark",
+                      reflow_app.ts->printed.back().value.c_str(), "3/10*");
+  }
+  CheckBatteryRefreshBudget();
+  return 0;
+}

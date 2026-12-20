@@ -1,0 +1,231 @@
+/*
+    3dslibris - fb2.cpp
+    New module for the 3DS port by Rigle.
+
+    Summary:
+    - FB2 metadata and cover extraction.
+    - FB2 chapter/index entry generation.
+    - Safe XML/image parsing limits for 3DS runtime constraints.
+*/
+
+#include "formats/fb2/fb2.h"
+
+#include "book/cover_layout_constants.h"
+#include "shared/aspect_fit_utils.h"
+#include "formats/common/image_base64_utils.h"
+#include "shared/cover_decode_utils.h"
+#include "formats/common/xml_parse_utils.h"
+#include "formats/fb2/fb2_source.h"
+#include "stb_image.h"
+#include <ctype.h>
+#include <stdio.h>
+#include <string.h>
+#include <vector>
+
+namespace {
+
+static const size_t kFb2CoverBase64MaxChars = 3 * 1024 * 1024;
+static const size_t kFb2CoverDecodedMaxBytes = 2 * 1024 * 1024;
+
+static bool XmlNameEquals(const char *name, const char *needle) {
+  if (!name || !needle)
+    return false;
+  if (!strcmp(name, needle))
+    return true;
+  const char *colon = strrchr(name, ':');
+  return (colon && !strcmp(colon + 1, needle));
+}
+
+static std::string ExtractRefId(const char *href) {
+  if (!href || !*href)
+    return "";
+  std::string s(href);
+  size_t hash = s.find('#');
+  if (hash == std::string::npos || hash + 1 >= s.size())
+    return "";
+  s = s.substr(hash + 1);
+  while (!s.empty() && isspace((unsigned char)s.front()))
+    s.erase(s.begin());
+  while (!s.empty() && isspace((unsigned char)s.back()))
+    s.pop_back();
+  return s;
+}
+
+static const char *AttrValueByName(const char **attr, const char *name) {
+  for (int i = 0; attr && attr[i]; i += 2) {
+    if (XmlNameEquals(attr[i], name))
+      return attr[i + 1];
+  }
+  return NULL;
+}
+
+struct CoverIdScanState {
+  int coverpage_depth;
+  std::string cover_id;
+  std::string first_image_id;
+};
+
+static void cover_id_scan_start(void *userData, const char *el,
+                                const char **attr) {
+  CoverIdScanState *s = (CoverIdScanState *)userData;
+  if (XmlNameEquals(el, "coverpage")) {
+    s->coverpage_depth++;
+    return;
+  }
+  if (!(XmlNameEquals(el, "image") || XmlNameEquals(el, "img")))
+    return;
+
+  const char *href = AttrValueByName(attr, "href");
+  if (!href)
+    href = AttrValueByName(attr, "src");
+  std::string id = ExtractRefId(href);
+  if (id.empty())
+    return;
+
+  if (s->first_image_id.empty())
+    s->first_image_id = id;
+  if (s->coverpage_depth > 0 && s->cover_id.empty())
+    s->cover_id = id;
+}
+
+static void cover_id_scan_end(void *userData, const char *el) {
+  CoverIdScanState *s = (CoverIdScanState *)userData;
+  if (XmlNameEquals(el, "coverpage") && s->coverpage_depth > 0)
+    s->coverpage_depth--;
+}
+
+struct BinaryScanState {
+  std::string wanted_id;
+  bool collecting;
+  bool done;
+  bool too_large;
+  std::string base64;
+};
+
+static bool BinaryIdMatches(const char *raw, const std::string &wanted) {
+  if (!raw || !*raw || wanted.empty())
+    return false;
+  if (!strcmp(raw, wanted.c_str()))
+    return true;
+  if (raw[0] == '#' && !strcmp(raw + 1, wanted.c_str()))
+    return true;
+  return false;
+}
+
+static void binary_scan_start(void *userData, const char *el,
+                              const char **attr) {
+  BinaryScanState *s = (BinaryScanState *)userData;
+  if (!XmlNameEquals(el, "binary"))
+    return;
+
+  const char *id = AttrValueByName(attr, "id");
+  if (!BinaryIdMatches(id, s->wanted_id))
+    return;
+  s->collecting = true;
+  s->base64.clear();
+  s->done = false;
+  s->too_large = false;
+}
+
+static void binary_scan_char(void *userData, const char *txt, int txtlen) {
+  BinaryScanState *s = (BinaryScanState *)userData;
+  if (!s->collecting || s->done || s->too_large || !txt || txtlen <= 0)
+    return;
+
+  for (int i = 0; i < txtlen; i++) {
+    unsigned char c = (unsigned char)txt[i];
+    if (c == ' ' || c == '\t' || c == '\r' || c == '\n')
+      continue;
+    s->base64.push_back((char)c);
+  }
+  if (s->base64.size() > kFb2CoverBase64MaxChars) {
+    s->base64.clear();
+    s->too_large = true;
+    s->collecting = false;
+  }
+}
+
+static void binary_scan_end(void *userData, const char *el) {
+  BinaryScanState *s = (BinaryScanState *)userData;
+  if (!XmlNameEquals(el, "binary"))
+    return;
+  if (s->collecting) {
+    s->collecting = false;
+    s->done = !s->base64.empty();
+  }
+}
+
+static bool ParsePass(const std::string &path, void *userData,
+                      XML_StartElementHandler start, XML_EndElementHandler end,
+                      XML_CharacterDataHandler chardata,
+                      bool (*done_check)(void *)) {
+  fb2_source::Reader source;
+  if (!source.Open(path.c_str()))
+    return false;
+
+  xml_parse_utils::XmlParserOptions options;
+  options.start_element = start;
+  options.end_element = end;
+  options.character_data = chardata;
+  options.user_data = userData;
+  xml_parse_utils::XmlParseResult result =
+      xml_parse_utils::ParseXmlReadStream(fb2_source::ReadCallback, &source,
+                                          options, 8192, done_check);
+  return result.ok;
+}
+
+static bool binary_done_check(void *userData) {
+  BinaryScanState *s = (BinaryScanState *)userData;
+  return s->done || s->too_large;
+}
+
+static bool noop_done_check(void *) {
+  return false;
+}
+
+static int DecodeAndScaleToCover(Book *book, const u8 *data, int size) {
+  if (!book || !data || size <= 0)
+    return 10;
+  if (!cover_decode_utils::DecodeImageToCoverThumb(book, data, (size_t)size,
+                                                    2048)) {
+    return 11;
+  }
+  return 0;
+}
+
+} // namespace
+
+int fb2_extract_cover(Book *book, const std::string &fb2path) {
+  if (!book || fb2path.empty())
+    return 1;
+
+  CoverIdScanState ids;
+  ids.coverpage_depth = 0;
+  if (!ParsePass(fb2path, &ids, cover_id_scan_start, cover_id_scan_end, NULL,
+                 noop_done_check)) {
+    return 2;
+  }
+
+  std::string wanted_id =
+      ids.cover_id.empty() ? ids.first_image_id : ids.cover_id;
+  if (wanted_id.empty())
+    return 3;
+
+  BinaryScanState bin;
+  bin.wanted_id = wanted_id;
+  bin.collecting = false;
+  bin.done = false;
+  bin.too_large = false;
+  if (!ParsePass(fb2path, &bin, binary_scan_start, binary_scan_end,
+                 binary_scan_char, binary_done_check)) {
+    return 4;
+  }
+  if (!bin.done || bin.base64.empty())
+    return 5;
+
+  image_memory::Bytes decoded;
+  if (!DecodeBase64Bytes(bin.base64, &decoded, kFb2CoverDecodedMaxBytes))
+    return 6;
+
+  return DecodeAndScaleToCover(book, decoded.data(), (int)decoded.size());
+}

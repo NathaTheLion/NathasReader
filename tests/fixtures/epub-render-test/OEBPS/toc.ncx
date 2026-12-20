@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/"
+     version="2005-1"
+     xml:lang="es">
+  <head>
+    <meta name="dtb:uid" content="urn:uuid:3dslibris-epub-render-test"/>
+    <meta name="dtb:depth" content="2"/>
+    <meta name="dtb:totalPageCount" content="0"/>
+    <meta name="dtb:maxPageNumber" content="0"/>
+  </head>
+
+  <docTitle>
+    <text>3dslibris EPUB Rendering Test</text>
+  </docTitle>
+
+  <navMap>
+    <navPoint id="nav-1" playOrder="1">
+      <navLabel><text>Introducción</text></navLabel>
+      <content src="text/intro.xhtml"/>
+    </navPoint>
+
+    <navPoint id="nav-2" playOrder="2">
+      <navLabel><text>Parte I</text></navLabel>
+      <content src="text/chapter-01.xhtml#parte-i"/>
+    </navPoint>
+
+    <navPoint id="nav-3" playOrder="3">
+      <navLabel><text>Capítulo 1</text></navLabel>
+      <content src="text/chapter-01.xhtml#capitulo-1"/>
+    </navPoint>
+
+    <navPoint id="nav-4" playOrder="4">
+      <navLabel><text>Capítulo 2</text></navLabel>
+      <content src="text/chapter-02-hidden.xhtml#capitulo-2"/>
+    </navPoint>
+
+    <navPoint id="nav-5" playOrder="5">
+      <navLabel><text>Capítulo 3</text></navLabel>
+      <content src="text/chapter-03-cosmetic-pagebreak.xhtml#capitulo-3"/>
+    </navPoint>
+
+    <navPoint id="nav-6" playOrder="6">
+      <navLabel><text>Capítulo 4 ....... 42</text></navLabel>
+      <content src="text/chapter-04-dotted.xhtml#capitulo-4"/>
+    </navPoint>
+
+    <navPoint id="nav-7" playOrder="7">
+      <navLabel><text>Appendix A.</text></navLabel>
+      <content src="text/chapter-05-punctuation.xhtml#appendix-a"/>
+    </navPoint>
+
+    <navPoint id="nav-8" playOrder="8">
+      <navLabel><text>Sección A</text></navLabel>
+      <content src="text/chapter-06-multi.xhtml#seccion-a"/>
+    </navPoint>
+
+    <navPoint id="nav-9" playOrder="9">
+      <navLabel><text>Sección B</text></navLabel>
+      <content src="text/chapter-06-multi.xhtml#seccion-b"/>
+    </navPoint>
+
+    <navPoint id="nav-10" playOrder="10">
+      <navLabel><text>Parte 2</text></navLabel>
+      <content src="text/chapter-07-numeric.xhtml#parte-2"/>
+    </navPoint>
+
+    <navPoint id="nav-11" playOrder="11">
+      <navLabel><text>Índice proxy: Parte 2</text></navLabel>
+      <content src="text/indice-numerico.xhtml#1"/>
+    </navPoint>
+
+    <navPoint id="nav-12" playOrder="12">
+      <navLabel><text>Índice proxy: Título largo</text></navLabel>
+      <content src="text/indice-numerico.xhtml#2"/>
+    </navPoint>
+
+    <navPoint id="nav-13" playOrder="13">
+      <navLabel><text>Título muy largo para probar la truncatura de más de ciento veinte caracteres en el sistema de índice y ver que el texto original se preserve en la visualización</text></navLabel>
+      <content src="text/chapter-08-long.xhtml#inicio"/>
+    </navPoint>
+
+    <navPoint id="nav-14" playOrder="14">
+      <navLabel><text>¿Quién es usted, señor? — Introducción</text></navLabel>
+      <content src="text/chapter-09-special.xhtml#introduccion"/>
+    </navPoint>
+
+    <navPoint id="nav-15" playOrder="15">
+      <navLabel><text>Capítulo 10: Pruebas de alineación</text></navLabel>
+      <content src="text/chapter-10-alignment.xhtml#capitulo-10"/>
+    </navPoint>
+
+    <navPoint id="nav-16" playOrder="16">
+      <navLabel><text>Capítulo 11: Headings con font-size CSS</text></navLabel>
+      <content src="text/chapter-11-headings.xhtml#capitulo-11"/>
+    </navPoint>
+
+    <navPoint id="nav-17" playOrder="17">
+      <navLabel><text>Capítulo 12: Imágenes ornamento con ancho explícito</text></navLabel>
+      <content src="text/chapter-12-ornament-images.xhtml#capitulo-12"/>
+    </navPoint>
+
+    <navPoint id="nav-18" playOrder="18">
+      <navLabel><text>Capítulo 13: Saltos de página CSS</text></navLabel>
+      <content src="text/chapter-13-pagebreak.xhtml#capitulo-13"/>
+    </navPoint>
+
+    <navPoint id="nav-19" playOrder="19">
+      <navLabel><text>Capítulo 15: white-space y keep-together</text></navLabel>
+      <content src="text/chapter-15-whitespace.xhtml#capitulo-15"/>
+    </navPoint>
+
+    <navPoint id="nav-20" playOrder="20">
+      <navLabel><text>Capítulo 16: float y clear</text></navLabel>
+      <content src="text/chapter-16-float-clear.xhtml#capitulo-16"/>
+    </navPoint>
+
+    <navPoint id="nav-21" playOrder="21">
+      <navLabel><text>Capítulo 17: font-size inline y small</text></navLabel>
+      <content src="text/chapter-17-font-size.xhtml#capitulo-17"/>
+    </navPoint>
+
+    <navPoint id="nav-22" playOrder="22">
+      <navLabel><text>Capítulo 18: text-indent y text-transform</text></navLabel>
+      <content src="text/chapter-18-text-indent-transform.xhtml#capitulo-18"/>
+    </navPoint>
+
+    <navPoint id="nav-23" playOrder="23">
+      <navLabel><text>Capítulo 19: CSS resets y unidades adicionales</text></navLabel>
+      <content src="text/chapter-19-css-resets.xhtml#capitulo-19"/>
+    </navPoint>
+
+    <navPoint id="nav-25" playOrder="25">
+      <navLabel><text>Capítulo 21: text-align desde clase CSS</text></navLabel>
+      <content src="text/chapter-21-css-text-align.xhtml#capitulo-21"/>
+    </navPoint>
+    <navPoint id="nav-26" playOrder="26">
+      <navLabel><text>v2.6.2 Manual QA Index</text></navLabel>
+      <content src="text/chapter-22-v262-qa-index.xhtml#qa-index"/>
+    </navPoint>
+    <navPoint id="nav-27" playOrder="27">
+      <navLabel><text>Publisher Font Sizes</text></navLabel>
+      <content src="text/chapter-23-publisher-fonts.xhtml#qa-pub-fonts"/>
+    </navPoint>
+    <navPoint id="nav-28" playOrder="28">
+      <navLabel><text>Small and Big Tags</text></navLabel>
+      <content src="text/chapter-24-small-big.xhtml#qa-small-big"/>
+    </navPoint>
+    <navPoint id="nav-29" playOrder="29">
+      <navLabel><text>Heading Size Restoration</text></navLabel>
+      <content src="text/chapter-25-headings.xhtml#qa-headings"/>
+    </navPoint>
+    <navPoint id="nav-30" playOrder="30">
+      <navLabel><text>Horizontal Rule Styling</text></navLabel>
+      <content src="text/chapter-26-hr-styling.xhtml#qa-hr"/>
+    </navPoint>
+    <navPoint id="nav-31" playOrder="31">
+      <navLabel><text>Cache Toggle Test</text></navLabel>
+      <content src="text/chapter-27-cache-toggle.xhtml#qa-cache-toggle"/>
+    </navPoint>
+    <navPoint id="nav-32" playOrder="32">
+      <navLabel><text>Large Opening Stress Chapter</text></navLabel>
+      <content src="text/chapter-28-stress-test.xhtml#qa-stress"/>
+    </navPoint>
+    <navPoint id="nav-33" playOrder="33">
+      <navLabel><text>Text alignment modes</text></navLabel>
+      <content src="text/chapter-29-justify.xhtml#qa-justify"/>
+    </navPoint>
+    <navPoint id="nav-34" playOrder="34">
+      <navLabel><text>Publisher colours</text></navLabel>
+      <content src="text/chapter-30-colors.xhtml#qa-colors"/>
+    </navPoint>
+    <navPoint id="nav-35" playOrder="35">
+      <navLabel><text>Composición justificada</text></navLabel>
+      <content src="text/chapter-31-composition.xhtml#qa-composition"/>
+    </navPoint>
+    <navPoint id="nav-36" playOrder="36">
+      <navLabel><text>Footnotes and back</text></navLabel>
+      <content src="text/chapter-32-footnotes.xhtml#qa-footnotes"/>
+    </navPoint>
+    <navPoint id="nav-24" playOrder="24">
+      <navLabel><text>Capítulo 20: Listas anidadas</text></navLabel>
+      <content src="text/chapter-20-nested-lists.xhtml#capitulo-20"/>
+    </navPoint>
+  </navMap>
+</ncx>

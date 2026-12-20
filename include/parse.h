@@ -1,0 +1,302 @@
+#include "book/page_search_data.h"
+/*
+    3dslibris - parse.h
+    Adapted from dslibris for Nintendo 3DS.
+
+    Original attribution (dslibris): Ray Haleblian, GPLv2+.
+    Modified for Nintendo 3DS by Rigle.
+
+    Summary:
+    - Shared XML/HTML parse state used by EPUB/book content parsers.
+    - Declares tag enums and parsing context used to produce flowed pages.
+*/
+
+#pragma once
+
+#include <expat.h>
+#include <3ds.h>
+#include <map>
+#include <string>
+#include <vector>
+#include "book/epub_css_class_map.h"
+#include "book/spread_carry.h"
+#include "shared/status_reporter.h"
+#include "shared/text_layout_utils.h"
+
+#define PAGEBUFSIZE 4096
+static const int LATIN1_ADVANCE_CACHE_SLOTS = 4;
+
+//! Symbols for known XHTML tags.
+
+//! Not all tags here necessary affect rendering.
+typedef enum {
+	TAG_ANCHOR,
+	TAG_ASIDE,
+	TAG_BLOCKQUOTE,TAG_BODY,
+	TAG_BR,
+	TAG_CAPTION,
+	TAG_DD,
+	TAG_DIV,TAG_DT,
+	TAG_FIGURE,
+	TAG_H1,TAG_H2,TAG_H3,TAG_H4,TAG_H5,TAG_H6,TAG_HTML,TAG_HEAD,
+	TAG_LI,
+	TAG_NONE,
+	TAG_OL,
+	TAG_P,TAG_PRE,
+	TAG_SCRIPT,TAG_STYLE,
+	TAG_TABLE,TAG_TBODY,TAG_THEAD,TAG_TH,
+	TAG_TD,TAG_TITLE,
+	TAG_TR,
+	TAG_STRONG,TAG_EM,
+	TAG_UNDERLINE,TAG_STRIKETHROUGH,
+	TAG_SUPERSCRIPT,TAG_SUBSCRIPT,
+	TAG_CODE,
+	TAG_RUBY,TAG_RT,TAG_RP,
+	TAG_UL,TAG_UNKNOWN
+} context_t;
+
+//! Expat parsing state.
+
+//! This data structure is made available
+//! to all expat callbacks via (void*)data.
+typedef struct {
+	int x;
+	int y;
+} parse_pen_t;
+
+typedef struct parsedata_t parsedata_t;
+typedef bool (*parse_page_flush_fn)(parsedata_t *data, void *ctx);
+
+struct parsedata_t {
+	context_t stack[32];
+	u8 stacksize;
+	class IStatusReporter *reporter;
+	class Text *ts;  //! Text renderer.
+	class Book *book;
+	class Prefs *prefs;
+	int screen;
+	parse_pen_t pen;
+	u32 buf[PAGEBUFSIZE];
+	int buflen;
+	page_search::Events search_events;
+	bool pagebuf_overflowed;
+	size_t pagebuf_overflow_bytes;
+	//! Our total parse position in terms of cooked text.
+	int pos;
+	bool linebegan;
+	//! Consecutive lines that ended in a hyphenation break (limit: 2).
+	int hyphen_streak;
+	bool preformatted_wrap_enabled;
+	bool strip_leading_list_marker;
+	bool in_paragraph;
+	bool paragraph_has_content;
+	//! True while the coalesced text tail of a paragraph is flushed at its end
+	//! tag: the fragment being emitted is the paragraph's whole text.
+	bool paragraph_text_complete;
+	bool paragraph_has_standalone_band_image;
+	bool paragraph_has_decorative_band_image;
+	bool last_block_was_standalone_band_image;
+	bool bold;
+	bool italic;
+	bool underline;
+	u8 underline_style;
+	bool overline;
+	bool strikethrough;
+	bool superscript;
+	bool subscript;
+	bool mono;
+	bool style_bold_stack[32];
+	bool style_italic_stack[32];
+	bool style_underline_stack[32];
+	u8 style_underline_style_stack[32];
+	bool style_overline_stack[32];
+	bool style_strikethrough_stack[32];
+	bool style_superscript_stack[32];
+	bool style_subscript_stack[32];
+	bool style_mono_stack[32];
+	bool style_hidden_stack[32];
+	bool style_no_underline_stack[32];
+	bool style_reset_bold_stack[32];
+	bool style_reset_italic_stack[32];
+	u8 style_text_transform_stack[32];
+	u8 style_white_space_stack[32];
+	u8 style_font_size_stack[32];        // applied px for inline font-size at this depth; 0 = no change
+	u8 style_font_size_restore_stack[32]; // pre-change px to restore on element close; 0 = no change
+	u32 style_color_stack[32];    // publisher text colour at this depth; 0 = none
+	u32 style_bg_color_stack[32]; // inline background colour at this depth; 0 = none
+	u32 emitted_color;            // last TEXT_COLOR argument written to the page
+	u32 emitted_bg_color;         // last TEXT_BG_COLOR argument written to the page
+	bool text_transform_word_start;
+	u8 base_font_size_px;
+	u8 css_px_baseline; // publisher's body font-size px (default 16 = CSS standard)
+	bool coalesce_text_segments;
+	std::string inline_text_tail;
+	u8 latin1_advance_cache_next_slot;
+	u8 latin1_advance_cache_style[LATIN1_ADVANCE_CACHE_SLOTS];
+	u8 latin1_advance_cache_pixel_size[LATIN1_ADVANCE_CACHE_SLOTS];
+	u32 latin1_advance_cache_valid[LATIN1_ADVANCE_CACHE_SLOTS][8];
+	u8 latin1_advance_cache[LATIN1_ADVANCE_CACHE_SLOTS][256];
+	bool link_active_stack[32];
+	u16 link_href_id_stack[32];
+	bool block_text_align_stack[32];
+	u8 block_text_align_value_stack[32];
+	bool list_marker_hidden_stack[32];
+	bool list_item_pending_stack[32];
+	unsigned int ordered_list_ordinal_stack[32];
+	u8 ordered_list_style_stack[32];
+	bool heading_font_size_emitted_stack[32];
+	u8 heading_saved_font_size_stack[32];
+	bool page_break_after_stack[32];
+	int block_margin_left_stack[32];
+	int block_margin_right_stack[32];
+	bool deferred_style_sync;
+	bool deferred_target_bold;
+	bool deferred_target_italic;
+	bool deferred_target_underline;
+	u8 deferred_target_underline_style;
+	bool deferred_target_overline;
+	bool deferred_target_strikethrough;
+	bool deferred_target_superscript;
+	bool deferred_target_subscript;
+	bool deferred_target_mono;
+	bool table_in_header_section;
+	bool table_in_caption;
+	bool table_in_row;
+	bool table_in_cell;
+	bool table_current_cell_is_header;
+	bool table_current_cell_is_row_header;
+	std::string table_caption_text;
+	std::string table_current_cell_text;
+	std::vector<std::string> table_header_cells;
+	std::vector<std::string> table_current_row_cells;
+	std::vector<u8> table_current_row_header_flags;
+	std::vector<std::vector<std::string> > table_body_rows;
+	std::vector<std::vector<u8> > table_body_row_header_flags;
+	std::string docpath; //! Current XHTML document path inside EPUB.
+	std::string doc_title;   //! Current XHTML <title> text (best chapter label).
+	std::string doc_heading; //! Fallback heading text from h1/h2/h3.
+	bool doc_heading_complete;
+	std::string last_p_style;    //! style= attr of the most-recently-opened <p>.
+	std::string last_h1_style;   //! style= attr of the most-recently-opened <h1>.
+	std::string last_h2_style;   //! style= attr of the most-recently-opened <h2>.
+	std::string last_h_style;    //! style= attr of the most-recently-opened <h3..h6>.
+	std::string last_hr_style;   //! style= attr of the most-recently-opened <hr>.
+	std::string last_div_style;
+	std::string last_body_style;
+	std::string last_aside_style;
+	std::string last_blockquote_style;
+	std::string last_figure_style;
+	std::string last_caption_style;
+	std::string last_dd_style;
+	std::string last_p_class;
+	std::string last_h1_class;
+	std::string last_h2_class;
+	std::string last_h_class;
+	std::string last_hr_class;
+	std::string last_div_class;
+	std::string last_body_class;
+	std::string last_aside_class;
+	std::string last_blockquote_class;
+	std::string last_figure_class;
+	std::string last_caption_class;
+	std::string last_dd_class;
+	book_xml_css_style_utils::MarginTopResult paragraph_text_indent;
+	book_xml_css_style_utils::MarginTopResult div_text_indent;
+	book_xml_css_style_utils::MarginTopResult body_text_indent;
+	epub_css_class_map::CssClassMap css_class_map;
+	int block_margin_left;
+	int block_margin_right;
+	bool collecting_fb2_binary;
+	bool fb2_binary_too_large;
+	std::string fb2_binary_id;
+	std::string fb2_binary_data;
+	bool fb2_mode;
+	int fb2_section_depth;
+	int fb2_title_depth;
+	int fb2_title_capture_depth;
+	bool fb2_section_has_chapter[32];
+	std::string fb2_title_text;
+	u64 perf_chardata_ms;
+	u32 perf_chardata_calls;
+	u64 perf_element_ms;
+	u32 perf_element_calls;
+	u64 perf_flush_ms;
+	u32 perf_flush_calls;
+	u32 perf_inline_images;
+	u32 perf_page_overflows;
+	int status;
+	int totalbytes;
+	int pagecount;
+	//! Reusable shaped glyph buffer — avoids per-token heap alloc during
+	//! pagination. Passed as `out` to ShapeTextRunBidi/ShapeTextRunUtf8,
+	//! which call clear() before filling it.
+	std::vector<text_layout_utils::ShapedGlyph> shaped_run;
+	//! Reusable codepoint buffer for BiDi analysis inside ShapeTextRunBidi.
+	//! Avoids allocating a new vector for every token during pagination.
+	std::vector<uint32_t> bidi_cps;
+	//! Reusable BiDi run buffer for ShapeTextRunBidi.
+	std::vector<text_bidi_utils::BidiRun> bidi_runs;
+
+	// ---------------------------------------------------------------------------
+	// Pending block-layout spacing model.
+	//
+	// Two distinct concepts are tracked separately:
+	//
+	// 1. pending_block_break (mandatory):
+	//    The next block must start on a new visual line.  Set whenever any
+	//    block-level element ends or begins.  Flushed just before real content
+	//    by emitting one real linefeed if the current line has drawable content
+	//    (linebegan == true).  Cannot be suppressed by CSS margin rules.
+	//
+	// 2. pending_block_spacing_lf (optional):
+	//    Extra blank lines of vertical spacing beyond the mandatory break.
+	//    Collapses (max-collapse): new value = max(current, new).
+	//    CSS margin > 0 raises it.  CSS margin == 0 or negative suppresses it.
+	//    Discarded at the top of a truly empty screen/page.
+	//    Content-aware rule: never consumes the last available slot.
+	//
+	// Screen state:
+	//    current_screen_has_drawable_content tracks whether any drawable text/
+	//    image/hr has been emitted since the last screen or page advance.
+	//    Used to distinguish "top of fresh screen" (discard optional spacing)
+	//    from "first-line baseline after drawing content" (keep pending).
+	//    Note: pen.y == top_y is NOT sufficient — text drawn at the first baseline
+	//    does not advance pen.y until the next linefeed, so pen.y == top_y even
+	//    with drawable content on the first line.
+	//
+	// Cleared on every screen/page advance.
+	// ---------------------------------------------------------------------------
+	bool        pending_block_break;            // mandatory: emit 1 lf if linebegan
+	int         pending_block_spacing_lf;       // optional spacing lines (>= 0)
+	const char *pending_block_spacing_reason;   // last queue label (static string)
+	bool        pending_block_spacing_from_css;    // set by explicit CSS margin
+	bool        pending_block_spacing_advance_ok;  // CSS contributed new_opt > 0; cleared by user spacing
+	bool        pending_block_spacing_suppress_only; // set only by Suppress, not by queue
+	bool        current_screen_has_drawable_content; // false until text/img/hr drawn
+	//! When set, a page whose first screen has content may be held here instead
+	//! of appended, so a following full-page image can use its second screen.
+	//! NULL keeps every break immediate (non-EPUB callers).
+	SpreadCarry *spread_carry;
+};
+
+bool iswhitespace(u32 c);
+
+void parse_error(XML_ParserStruct *ps);
+void parse_init(parsedata_t *data);
+u8 parse_resolve_text_transform(const parsedata_t *data);
+bool parse_append_page_byte(parsedata_t *data, u32 c);
+bool parse_append_page_byte_soft(parsedata_t *data, u32 c,
+                                 parse_page_flush_fn flush_page, void *ctx);
+size_t parse_append_page_bytes(parsedata_t *data, const u32 *src, size_t len);
+size_t parse_append_page_bytes_soft(parsedata_t *data, const u32 *src,
+                                    size_t len,
+                                    parse_page_flush_fn flush_page, void *ctx);
+bool parse_in(parsedata_t *data, context_t context);
+context_t parse_pop(parsedata_t *data);
+bool parse_page_buffer_overflowed(const parsedata_t *data);
+void parse_reset_page_buffer(parsedata_t *data);
+void parse_printerror(XML_Parser p);
+void parse_push(parsedata_t *data, context_t context);
+int parse_current_block_margin_left(const parsedata_t *data);
+int parse_current_block_margin_right(const parsedata_t *data);
+void parse_set_current_block_margins(parsedata_t *data, int left, int right);
