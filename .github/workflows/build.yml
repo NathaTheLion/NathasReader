@@ -19,6 +19,8 @@ jobs:
         run: |
           g++ -std=c++17 -Iinclude tests/test_pdf_view_utils.cpp source/formats/common/pdf_view_utils.cpp -o /tmp/nathas-zoom-test
           /tmp/nathas-zoom-test
+          g++ -std=c++17 -Iinclude tests/test_manga_download_size.cpp -o /tmp/nathas-size-test
+          /tmp/nathas-size-test
       - name: Compile with devkitARM
         run: |
           docker run --rm -v "$PWD:/project" -w /project devkitpro/devkitarm:20260610 bash -euc '

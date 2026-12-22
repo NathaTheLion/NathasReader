@@ -1,8 +1,10 @@
-# Natha's Reader — v0.2.0 Alpha
+# Natha's Reader — v0.2.1 Alpha
 
 A Nintendo 3DS homebrew manga reader forked from [Manga3DS v0.1.1](https://github.com/comadrejarottingitself/Manga3DS/tree/v0.1.1), with the original layout, original source integration and a gold/black interface.
 
 ## New features
+- v0.2.1: Download confirmation shows estimated additional size, available SD space, and the number of chapters still needed. Size checks use bounded HTTP metadata samples (not image downloads); estimates can be inaccurate or unknown if sources omit image lengths. A full-series estimate samples up to three missing chapters. B cancels before any files are written.
+- v0.2.1: Experimental Old 3DS/2DS background reading of online and local CBZ chapters, using a single worker and at most one speculative next page. Preloading is skipped at high render detail or low memory. New 3DS streaming retains its wider prefetch window. Real-console testing is still needed.
 - From a series' chapter list, press Y (or tap Download) to choose **Download chapter** or **Download entire series**. All available chapters are written as separate CBZ files, in chapter order. Press B to cancel. Retry the full download to skip existing files and finish the remainder. A source error stops the batch instead of endlessly retrying.
 - Browser-style zoom levels relative to full-page fit: 100%, 110%, 125%, 150%, 175%, 200%, 225%, 250%, 300%, 350%, 400%.
 - Switch the top screen between 400px and 800px wide mode with X (where the hardware supports it). Wide streaming mode requests higher-detail page bitmaps, with a bounded maximum size.

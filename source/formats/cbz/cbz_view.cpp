@@ -30,6 +30,12 @@ namespace {
 static const u32 kCbzInteractiveDeferredDelayMs = 180;
 static const u32 kCbzPreloadDeferredDelayMs = 60;
 
+// Old 3DS uses the same single-decoder path for local and online CBZ pages,
+// so the foreground never races a speculative image decode for memory.
+bool UsesAsyncCbz(const Book::CbzState *s) {
+  return s && s->worker && (!s->is_new_3ds || manga_online::IsVirtual(s->archive_path));
+}
+
 inline bool CbzSourceRenderable(const Book::CbzState::PageBitmap &page_bitmap,
                            int page_index, int zoom_index,
                            int target_width, int target_height) {
@@ -215,7 +221,7 @@ pdf_view_utils::NormalizedRect ComputeCurrentCbzViewport(
 void RetainCbzPrevious(Book::CbzState *cbz_state,int page_index){
   auto &s=*cbz_state;
   const int old=s.current_interactive.page;
-  if(!s.worker || old<0 || old==page_index || !manga_online::IsVirtual(s.archive_path) ||
+  if(!s.is_new_3ds || !s.worker || old<0 || old==page_index || !manga_online::IsVirtual(s.archive_path) ||
      !CbzPreviewCacheValid(s.current_preview,old) ||
      !CbzBitmapCacheValid(s.current_interactive,old,s.viewport.zoom_index))return;
   auto &history=s.recent14;
@@ -298,7 +304,7 @@ bool EnsureCbzSourceLoaded(Book::CbzState *cbz_state, int page_index,
     return true;
   }
 
-  if(manga_online::IsVirtual(cbz_state->archive_path) && cbz_state->worker){
+  if(UsesAsyncCbz(cbz_state)){
     cbz_state->requested=page_index;
     return false;
   }
@@ -435,7 +441,7 @@ bool EnsureCbzInteractiveCache(Book::CbzState *cbz_state, int page_index,
 
   // Draw the decoded source directly, including an accepted lower-resolution
   // memory fallback, instead of allocating and scaling a second bitmap.
-  if ((debug_runtime::ForceSynchronousCbzDecode() && !(cbz_state->worker && manga_online::IsVirtual(cbz_state->archive_path))) &&
+  if ((debug_runtime::ForceSynchronousCbzDecode() && !UsesAsyncCbz(cbz_state)) &&
       CbzSourceValid(cbz_state->current_source, page_index,
                      cbz_state->viewport.zoom_index,
                      cbz_state->target_top_width,
@@ -687,12 +693,16 @@ void Book::DrawCurrentCbzView(Text *ts) {
 
   if (!CbzPreviewCacheValid(cbz_state->current_preview, page_index))
     cbz_state->preview_panel.valid = false;
+  if(!cbz_state->is_new_3ds && cbz_state->worker && cbz_state->failed_page==page_index){
+    ShutdownCbzWorker(cbz_state);
+    cbz_state->failed_page=cbz_state->logged_failed_page=-1;
+    cbz_state->requested=-1;cbz_state->opening15=false;
+  }
   if (!EnsureCbzPreviewCache(cbz_state, page_index, ts)) {
     cbz_state->preview_panel.valid = false;
     if(cbz_state->requested==page_index){
       // Submit now, before returning to the menu loop and SD bookkeeping.
-      if(cbz_state->worker && !cbz_state->worker->job_submitted &&
-         manga_online::IsVirtual(cbz_state->archive_path))
+      if(UsesAsyncCbz(cbz_state) && !cbz_state->worker->job_submitted)
         PumpCbzPreloadWorker(cbz_state,page_index);
       ScopedTextRenderState saved(ts);ts->SetStyle(TEXT_STYLE_BROWSER);
       ts->SetScreen(ts->screenleft);ts->ClearScreen();ts->SetPen(14,28);char message[64];
@@ -732,12 +742,12 @@ void Book::DrawCurrentCbzView(Text *ts) {
   }
   // The synchronous source includes an accepted lower-resolution memory
   // fallback. Let the GPU scale it without a second full bitmap allocation.
-  bool use_source = (debug_runtime::ForceSynchronousCbzDecode() && !(cbz_state->worker && manga_online::IsVirtual(cbz_state->archive_path))) &&
+  bool use_source = (debug_runtime::ForceSynchronousCbzDecode() && !UsesAsyncCbz(cbz_state)) &&
       CbzSourceRenderable(cbz_state->current_source, page_index,
                      cbz_state->viewport.zoom_index,
                      cbz_state->target_top_width,
                      cbz_state->target_top_height);
-  if ((debug_runtime::ForceSynchronousCbzDecode() && !(cbz_state->worker && manga_online::IsVirtual(cbz_state->archive_path))) && !use_source &&
+  if ((debug_runtime::ForceSynchronousCbzDecode() && !UsesAsyncCbz(cbz_state)) && !use_source &&
       !CbzBitmapCacheValid(cbz_state->current_interactive, page_index,
                            cbz_state->viewport.zoom_index)) {
     EnsureCbzInteractiveCache(cbz_state, page_index, ts);
@@ -924,7 +934,7 @@ bool Book::JumpCbzChapter(int delta) {
 bool Book::HasPendingCbzDeferredWork() const {
   if (!IsCbz() || !cbz_state || cbz_state->page_count == 0)
     return false;
-  if ((debug_runtime::ForceSynchronousCbzDecode() && !(cbz_state->worker && manga_online::IsVirtual(cbz_state->archive_path))))
+  if (debug_runtime::ForceSynchronousCbzDecode() && !UsesAsyncCbz(cbz_state))
     return false;
 
   const int page_index = ClampCbzPageIndex(position, cbz_state->page_count);
@@ -940,11 +950,11 @@ bool Book::HasPendingCbzDeferredWork() const {
     case CBZ_WORKER_READY_TO_INTEGRATE:
       return true;
     case CBZ_WORKER_PENDING:
-      return manga_online::IsVirtual(cbz_state->archive_path);
+      return UsesAsyncCbz(cbz_state);
     case CBZ_WORKER_IDLE:
       break;
   }
-  if(cbz_state->worker && manga_online::IsVirtual(cbz_state->archive_path)) return true;
+  if(UsesAsyncCbz(cbz_state)) return true;
   if(cbz_state->worker && cbz_state->worker->failed_anchor==page_index) return false;
   return HasCbzNeighborPending(cbz_state, page_index);
 }
@@ -952,7 +962,7 @@ bool Book::HasPendingCbzDeferredWork() const {
 u32 Book::GetCbzDeferredDelayMs() const {
   if (!IsCbz() || !cbz_state || cbz_state->page_count == 0)
     return 0;
-  if ((debug_runtime::ForceSynchronousCbzDecode() && !(cbz_state->worker && manga_online::IsVirtual(cbz_state->archive_path))))
+  if (debug_runtime::ForceSynchronousCbzDecode() && !UsesAsyncCbz(cbz_state))
     return 0;
 
   const int page_index = ClampCbzPageIndex(position, cbz_state->page_count);
@@ -977,16 +987,23 @@ bool Book::PumpDeferredCbzWork(u32 budget_ms) {
   (void)budget_ms;
   if (!IsCbz() || !cbz_state || cbz_state->page_count == 0)
     return false;
-  if ((debug_runtime::ForceSynchronousCbzDecode() && !(cbz_state->worker && manga_online::IsVirtual(cbz_state->archive_path))))
+  if (debug_runtime::ForceSynchronousCbzDecode() && !UsesAsyncCbz(cbz_state))
     return false;
 
   const int page_index = ClampCbzPageIndex(position, cbz_state->page_count);
-  if(cbz_state->worker && manga_online::IsVirtual(cbz_state->archive_path)){
+  if(UsesAsyncCbz(cbz_state)){
     const bool promoted = PromoteCbzAdjacentSlotIfMatching(cbz_state,page_index);
     if(cbz_state->failed_page!=page_index && !CbzBitmapCacheValid(cbz_state->current_interactive,page_index,cbz_state->viewport.zoom_index)) cbz_state->requested=page_index;
     else cbz_state->requested=-1;
     const int failed_before=cbz_state->failed_page;
     PumpCbzPreloadWorker(cbz_state,page_index);
+    if(!cbz_state->is_new_3ds && failed_before!=page_index && cbz_state->failed_page==page_index){
+      // The foreground synchronous path remains a last-resort fallback.
+      ShutdownCbzWorker(cbz_state);
+      cbz_state->failed_page=cbz_state->logged_failed_page=-1;
+      cbz_state->requested=-1;cbz_state->opening15=false;
+      return true;
+    }
     const bool ready = PromoteCbzAdjacentSlotIfMatching(cbz_state,page_index);
     if(cbz_state->opening15 && cbz_state->start15==page_index){
       int n=OpeningCount15(*cbz_state,page_index);

@@ -6,11 +6,13 @@
 #include "formats/cbz/cbz_state.h"
 #include "formats/cbz/cbz_archive.h"
 #include "formats/cbz/cbz_decode.h"
+#include "formats/cbz/cbz_preload_policy.h"
 #include "formats/common/format_limits.h"
 #include "formats/common/fixed_layout_preview_constants.h"
 #include "formats/common/fixed_layout_screen_constants.h"
 #include "formats/common/pdf_view_utils.h"
 #include "shared/debug_runtime_mode.h"
+#include "shared/heap_budget.h"
 
 #include <algorithm>
 #include <utility>
@@ -40,7 +42,8 @@ bool BuildCbzSlotFromPage(const std::string &archive_path,
 
   fixed_perf::Timer perf_read(&entries, page_index, zoom_index, "cbz.prefetch_read_zip");
   std::vector<unsigned char> bytes;
-  if (!(manga_online::IsVirtual(archive_path) ? manga_online::Read(entries[(size_t)page_index], &bytes, format_limits::kMaxCbzPageEntryBytes, cancelFlag, connection) : ReadCbzArchiveEntryBytes(archive_path, entries[(size_t)page_index], &bytes, format_limits::kMaxCbzPageEntryBytes))) {
+  const size_t read_limit=job.lightweight_prefetch ? cbz_preload_policy::kOldSpeculativeRead : format_limits::kMaxCbzPageEntryBytes;
+  if (!(manga_online::IsVirtual(archive_path) ? manga_online::Read(entries[(size_t)page_index], &bytes, read_limit, cancelFlag, connection) : ReadCbzArchiveEntryBytes(archive_path, entries[(size_t)page_index], &bytes, read_limit))) {
     perf_read.End(0);
     return false;
   }
@@ -203,7 +206,7 @@ int FindCbzPreloadTarget(const Book::CbzState *cbz_state, int current_page) {
   }
 
   // Prefer upcoming pages to re-decoding a page just left.
-  if (manga_online::IsVirtual(cbz_state->archive_path)) return -1;
+  if (!cbz_state->is_new_3ds || manga_online::IsVirtual(cbz_state->archive_path)) return -1;
   const int prev = current_page - 1;
   if (!cached(prev) && prev >= 0 && cbz_state->failed_page != prev &&
       !(cbz_state->prev_slot.page == prev &&
@@ -291,17 +294,16 @@ bool RetainOnlineWorker20(Book::CbzState *s){
  return true;
 }
 void InitCbzWorker(Book::CbzState *cbz_state) {
+  if (!cbz_state || cbz_state->worker || cbz_state->djvu)
+    return;
   if (debug_runtime::BackgroundWorkersDisabled() &&
-      !(cbz_state && manga_online::IsVirtual(cbz_state->archive_path))) {
-    if (cbz_state)
-      cbz_state->worker_init_attempted = true;
+      cbz_state->is_new_3ds && !manga_online::IsVirtual(cbz_state->archive_path)) {
+    cbz_state->worker_init_attempted = true;
     return;
   }
-  if (!cbz_state || cbz_state->worker || !cbz_state->is_new_3ds)
-    return;
-  // The preload worker reads archive entries; DjVu pages are decoded on the
-  // main thread from the open document.
-  if (cbz_state->djvu)
+  // Old 3DS uses one low-priority worker, on the application core. Leave
+  // scarce heap to the foreground decoder if even startup is tight.
+  if (!cbz_state->is_new_3ds && heap_budget::FreeBytes() < cbz_preload_policy::kOldStartFree)
     return;
   cbz_state->worker_init_attempted = true;
 
@@ -317,11 +319,15 @@ void InitCbzWorker(Book::CbzState *cbz_state) {
   // process state and surface later as an unrelated HID crash.
   // Core 1 may be unavailable to a homebrew process. Try the application
   // core explicitly, then default affinity, without reducing stack first.
-  const int cores[] = {-2, -1, 0, 1};
+  const int new_cores[] = {-2, -1, 0, 1};
+  const int old_cores[] = {0, -1};
+  const int *cores=cbz_state->is_new_3ds?new_cores:old_cores;
+  const size_t core_count=cbz_state->is_new_3ds?4:2;
   const size_t stacks[] = {kCbzWorkerStackBytes, 128u * 1024u};
-  const s32 priority = std::min<s32>(0x3f, std::max<s32>(0x18, prio + 1));
+  const s32 priority = std::min<s32>(0x3f, std::max<s32>(0x18, prio + (cbz_state->is_new_3ds ? 1 : 3)));
   for (size_t stack : stacks) {
-    for (int core : cores) {
+    for (size_t i=0;i<core_count;++i) {
+      const int core=cores[i];
       w->thread_handle = threadCreate(CbzWorkerThreadFunc, cbz_state,
                                       stack, priority, core, false);
       audit19::eventf("thread_attempt",-1,"core=%d stack=%lu prio=%ld ok=%d",core,(unsigned long)stack,(long)priority,w->thread_handle!=NULL);
@@ -329,7 +335,7 @@ void InitCbzWorker(Book::CbzState *cbz_state) {
     }
     if(w->thread_handle) break;
   }
-  if(w->thread_handle && manga_online::IsVirtual(cbz_state->archive_path)){
+  if(w->thread_handle && cbz_state->is_new_3ds && manga_online::IsVirtual(cbz_state->archive_path)){
     LightEvent_Init(&w->ahead.wake,RESET_STICKY);
     w->ahead.thread=threadCreate(aheadRun13,&w->ahead,192u*1024u,std::min<s32>(priority+1,0x3f),-2,false);
     auditLog("ahead_init",-1,w->ahead.thread!=nullptr);
@@ -389,6 +395,9 @@ CbzPreloadPumpResult PumpCbzPreloadWorker(Book::CbzState *cbz_state,
     return CbzPreloadPumpResult::Idle;
 
   Book::CbzState::CbzWorker *w = cbz_state->worker;
+  const bool online=manga_online::IsVirtual(cbz_state->archive_path);
+  const bool old=!cbz_state->is_new_3ds;
+  const bool async=online||(old&&w);
   CbzPreloadPumpResult result = CbzPreloadPumpResult::Idle;
 
   if (w && w->job_submitted &&
@@ -419,11 +428,11 @@ CbzPreloadPumpResult PumpCbzPreloadWorker(Book::CbzState *cbz_state,
         cbz_state->requested = -1;
       } else if (w->result_slot.page == current_page + 1)
         dst = &cbz_state->next_slot;
-      else if (w->result_slot.page == current_page - 1)
+      else if (!old && w->result_slot.page == current_page - 1)
         dst = &cbz_state->prev_slot;
 
       if (dst) {
-        if (manga_online::IsVirtual(cbz_state->archive_path) && dst->page >= 0 && dst->page != w->result_slot.page) {
+        if (!old && online && dst->page >= 0 && dst->page != w->result_slot.page) {
           keepFuture(cbz_state,*dst,current_page);
         }
         ResetCbzAdjacentSlot(dst);
@@ -432,24 +441,23 @@ CbzPreloadPumpResult PumpCbzPreloadWorker(Book::CbzState *cbz_state,
         result = CbzPreloadPumpResult::Integrated;
         if(manga_online::IsVirtual(cbz_state->archive_path))auditLog("integrate",dst->page,1);
       } else {
-        if (manga_online::IsVirtual(cbz_state->archive_path)) {
+        if (!old && online) {
           keepFuture(cbz_state,w->result_slot,current_page);
         }
         ResetCbzAdjacentSlot(&w->result_slot);
       }
     } else {
       w->failed_anchor=current_page;w->failed_target=w->job_page_index;
-      if(cbz_state->requested==w->job_page_index && current_page==w->job_page_index){
+      if(cbz_state->requested==w->job_page_index && current_page==w->job_page_index && !w->lightweight_prefetch){
         cbz_state->failed_page=current_page;cbz_state->requested=-1;
         cbz_state->last_error="Network or decode failed";result=CbzPreloadPumpResult::Integrated;
       }
       ResetCbzAdjacentSlot(&w->result_slot);
     }
   }
+  if(old && cbz_state->failed_page==current_page)return result;
 
-  const bool online=manga_online::IsVirtual(cbz_state->archive_path);
-
-  if(online && cbz_state->anchor!=current_page){
+  if(async && cbz_state->anchor!=current_page){
     u64 now=osGetTime();
     int delta=current_page-cbz_state->anchor;
     if(cbz_state->anchor<0||delta>1)cbz_state->window14=3;
@@ -458,33 +466,47 @@ CbzPreloadPumpResult PumpCbzPreloadWorker(Book::CbzState *cbz_state,
     cbz_state->turn14=now;
     cbz_state->anchor=current_page;
     cbz_state->attempted.clear();
+    if(old){
+      cbz_state->window14=1;
+      if(cbz_state->next_slot.page!=current_page && cbz_state->next_slot.page!=current_page+1)
+        ResetCbzAdjacentSlot(&cbz_state->next_slot);
+      ResetCbzAdjacentSlot(&cbz_state->prev_slot);
+      ResetCbzAdjacentSlot(&cbz_state->second_prev);
+    }
     cbz_state->future.remove_if([&](const Slot &s){
       return s.page<current_page || s.page>current_page+7 ||
              s.zoom_index!=cbz_state->viewport.zoom_index;
     });
   }
   if(online && w)pumpAhead13(cbz_state,current_page);
-  if(online && w && w->job_submitted && cbz_state->requested==current_page && w->job_page_index!=current_page && !CbzBitmapCacheValid(cbz_state->current_interactive,current_page,cbz_state->viewport.zoom_index)){
+  if(async && w && w->job_submitted && cbz_state->requested==current_page && w->job_page_index!=current_page && !CbzBitmapCacheValid(cbz_state->current_interactive,current_page,cbz_state->viewport.zoom_index)){
     // A zoom change can be satisfied from compressed RAM. Keep the next
     // transfer alive in that case instead of restarting it from byte zero.
-    bool nearby=w->job_page_index==current_page+1 && current_page<(int)cbz_state->entries.size() &&
+    bool nearby=online && w->job_page_index==current_page+1 && current_page<(int)cbz_state->entries.size() &&
         manga_online::CachedPage(cbz_state->entries[current_page]);
     u64 now=osGetTime();
     if(nearby&&!w->grace_until)w->grace_until=now+120;
     bool incoming=w->ahead.busy.load() && w->ahead.page==current_page && !w->ahead.cancel.load();
     if(!incoming&&(!nearby||now>=w->grace_until)&&!w->cancel.exchange(true))auditLog("cancel_jump",w->job_page_index,0);
   }
-  if(online && w && w->job_submitted)return result;
+  if(async && w && w->job_submitted)return result;
   // Once the window is full there is nothing to scan until navigation,
   // a zoom change or an explicit miss wakes the scheduler.
-  if(online && w && !w->job_submitted && cbz_state->requested<0 &&
+  if(async && w && !w->job_submitted && cbz_state->requested<0 &&
      cbz_state->anchor==current_page && !cbz_state->preload_pending &&
      cbz_state->attempted.count(-1))return result;
-  int target_page = online && cbz_state->requested==current_page ? current_page : FindCbzPreloadTarget(cbz_state, current_page);
+  int target_page = async && cbz_state->requested==current_page ? current_page : FindCbzPreloadTarget(cbz_state, current_page);
   bool compressed_only=false;
   if(w && w->failed_anchor==current_page && w->failed_target==target_page && target_page!=current_page)target_page=-1;
-  if(online && target_page!=current_page && cbz_state->attempted.count(target_page)) target_page=-1;
-  if(online && target_page<0){
+  if(async && target_page!=current_page && cbz_state->attempted.count(target_page)) target_page=-1;
+  if(old && target_page>=0 && target_page!=current_page && !cbz_preload_policy::CanPreload(false,current_page,target_page,
+      cbz_state->viewport.interaction_active,heap_budget::FreeBytes(),cbz_state->viewport.zoom_index,cbz_state->wide_top_screen)){
+    // Retry later if the user stops panning or zooms out. Never decode a
+    // speculative large raster on the low-memory model.
+    cbz_state->preload_pending=false;
+    return result;
+  }
+  if(!old && online && target_page<0){
     // Avoid speculative decoding once another similar page would not fit.
     size_t reserved=0;
     for(const auto &s:cbz_state->future)reserved+=slotBytes(s);
@@ -501,7 +523,7 @@ CbzPreloadPumpResult PumpCbzPreloadWorker(Book::CbzState *cbz_state,
   }
   cbz_state->preload_pending = (target_page >= 0);
   if (target_page < 0) {
-    if(online && w && !w->job_submitted)cbz_state->attempted.insert(-1);
+    if(async && w && !w->job_submitted)cbz_state->attempted.insert(-1);
     return result;
   }
 
@@ -518,8 +540,9 @@ CbzPreloadPumpResult PumpCbzPreloadWorker(Book::CbzState *cbz_state,
   w->received17.store(false);w->read17=w->decode17=w->scale17=0;
   w->grace_until=0;
   w->cancel.store(false);
-  if(online) cbz_state->attempted.insert(target_page);
+  if(async) cbz_state->attempted.insert(target_page);
   w->compressed_only=compressed_only;
+  w->lightweight_prefetch=old&&target_page!=current_page;
   w->job_page_index = target_page;
   w->job_zoom_index = cbz_state->viewport.zoom_index;
   w->job_max_zoom=cbz_state->viewport.max_zoom_index;

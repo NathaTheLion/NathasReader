@@ -31,8 +31,8 @@ std::vector<std::string> pages;
 struct Cached { std::string url; std::vector<unsigned char> bytes; };
 std::list<Cached> cache;
 size_t cacheBytes=0; unsigned generation=0;
-const size_t budget=12u*1024u*1024u;
-const size_t maxPages=12;
+size_t budget=12u*1024u*1024u;
+size_t maxPages=12;
 const size_t kAdoptedCap = 3u*1024u*1024u;
 
 // A matching in-flight predictive transfer handed over by the main thread.
@@ -225,7 +225,10 @@ bool InitNetwork(){
 }
 void Prepare(const std::string &file,const std::string &chapter,const std::vector<std::string> &urls){
  InstallHook();DropImpl();
+ bool new3ds=false;APT_CheckNew3DS(&new3ds);
  Guard guard(&service().lock);
+ budget=new3ds?12u*1024u*1024u:4u*1024u*1024u;
+ maxPages=new3ds?12:3;
  const std::string next=std::string(Folder())+"/"+file;
  if(identity!=next || referer!=chapter || pages!=urls){
   cache.clear();cacheBytes=0;transferSeen19.clear();

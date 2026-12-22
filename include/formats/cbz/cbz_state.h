@@ -66,6 +66,7 @@ struct Book::CbzState {
     u64 read17=0,decode17=0,scale17=0;
     u64 grace_until=0;
     bool compressed_only = false;
+    bool lightweight_prefetch = false;
     struct Ahead13 {
       Thread thread=nullptr;
       LightEvent wake;
