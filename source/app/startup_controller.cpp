@@ -148,13 +148,13 @@ namespace
   // Prints instructions to the console for how to properly install the app on the SD card, including which files are missing, to help users resolve installation issues.
   static void PrintInstallHelpToConsole(const std::vector<std::string> &missing)
   {
-    printf("\n[FAIL] Incomplete SD install for Natha's Reader.\n\n");
+    printf("\n[FAIL] Incomplete SD install for LionDen.\n\n");
     printf("Download and extract:\n");
-    printf("  NathasReader-HBL.zip\n");
+    printf("  LionDen-HBL.zip\n");
     printf("from GitHub Releases into the SD root:\n");
     printf("  sdmc:/\n\n");
     printf("Expected layout:\n");
-    printf("  sdmc:/3ds/NathasReader/NathasReader.3dsx\n");
+    printf("  sdmc:/3ds/LionDen/LionDen.3dsx\n");
     printf("  sdmc:/3ds/manga3ds/book/\n");
     printf("  sdmc:/3ds/manga3ds/font/\n");
     printf("  sdmc:/3ds/manga3ds/resources/\n");
@@ -295,7 +295,7 @@ int StartupController::RunBootSequence()
   {
     app_.PrintStatus("error: incomplete sdmc install");
     std::vector<std::string> lines;
-    lines.push_back("Download NathasReader-HBL.zip");
+    lines.push_back("Download LionDen-HBL.zip");
     lines.push_back("and extract it to sdmc:/");
     lines.push_back("Expected path: sdmc:/3ds/manga3ds/");
     lines.push_back("or sdmc:/config/manga3ds/");
@@ -324,7 +324,7 @@ int StartupController::RunBootSequence()
     {
       app_.PrintStatus("error: no book directory");
       DrawBootStatus("Incomplete installation",
-                     {"Download NathasReader-HBL.zip",
+                     {"Download LionDen-HBL.zip",
                       "and extract it to sdmc:/",
                       "Expected folder: sdmc:/3ds/manga3ds/book",
                       "or sdmc:/config/manga3ds/book",

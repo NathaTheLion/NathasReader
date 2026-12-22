@@ -24,6 +24,7 @@
 #include "manga_type.h"
 #include "formats/common/pdf_view_utils.h"
 #include "shared/battery_utils.h"
+extern "C" void lionden_back(void);
 namespace m3 {
 #include "manga_language.inc"
 #include "manga_canvas.inc"
@@ -75,7 +76,7 @@ int pick(string title,const List&items,int&pos,string tip="",string detail="",u3
  }
  stop=true;return -1;
 }
-void notice(string msg){if(!stop&&!cancel){int n=0;pick("Natha's Reader",{"Volver"},n,"A / B  Volver",msg);}}
+void notice(string msg){if(!stop&&!cancel){int n=0;pick("LionDen",{"Volver"},n,"A / B  Volver",msg);}}
 string keyinput(){
  SwkbdState kb;char s[96]={};
  swkbdInit(&kb,SWKBD_TYPE_NORMAL,2,70);swkbdSetHintText(&kb,tr("Buscar manga").c_str());
@@ -601,6 +602,8 @@ void warmGrid19(Prediction17 &p,const string &parent,const string &chapter){
 void MangaStop15(){manga_online::DropPending();m3::prediction17.reset();m3::prediction17.forget();m3::adjacent15.clear();audit19::flushAll();}
 int MangaTick15(){m3::commit21();return m3::tick15();}
 void MangaBoot(){m3::boot();}
+
+#include "lionden_menu.inc"
 std::string MangaMenu(){
  manga_online::DropPending();
  using namespace m3;

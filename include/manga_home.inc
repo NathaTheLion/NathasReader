@@ -99,7 +99,7 @@ string menu(){
   if(!feedK.empty()&&mode!=2){rows.push_back(feedK);heads.push_back("Novedades / MangaKatana");}
   if(rows.empty()){rows.push_back({"Buscar manga"});heads.push_back("Explorar");}
   shelf=min(shelf,(int)rows.size()-1);
-  List settings={"Fuente   /   "+modes[mode],"Abrir guardados","Comprobar fuentes",string("Logs de prueba   /   ")+(audit19::logging23()?"ON":"OFF"),"Idioma / Language","Salir de Natha's Reader"};
+  List settings={"Fuente   /   "+modes[mode],"Abrir guardados","Comprobar fuentes",string("Logs de prueba   /   ")+(audit19::logging23()?"ON":"OFF"),"Idioma / Language","Salir de LionDen"};
   List&v=tab==0?rows[shelf]:tab==1?results:tab==2?hist:tab==3?files:settings;
   int &p=cursor[tab];p=max(0,min(p,(int)v.size()-1));
   int first=tab==4?max(0,p-4):tab==0?max(0,p-3):tab==1?p/8*8:p/3*3;
@@ -156,7 +156,7 @@ string menu(){
    }
    gspWaitForVBlank();hidScanInput();u32 k=hidKeysDown(),r=k|hidKeysDownRepeat();
    if(k&KEY_START)return "";
-   if(k&KEY_B){if(tab==0)return "";tab=0;dirty=true;break;}
+   if(k&KEY_B){if(tab==0){lionden_back();return "";}tab=0;dirty=true;break;}
    if(k&(KEY_L|KEY_R)){tab=(tab+((k&KEY_R)?1:4))%5;dirty=true;break;}
    if(tab==3&&(k&KEY_Y)&&!v.empty()){
     loader.clear();string selected=v[p],series=owner(selected);int choice=0;

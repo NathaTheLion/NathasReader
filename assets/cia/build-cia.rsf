@@ -1,5 +1,5 @@
 BasicInfo:
-  Title                   : "Natha's Reader"
+  Title                   : "LionDen"
   CompanyCode             : "00"
   ProductCode             : "CTR-H-NTHR"
   ContentType             : Application
@@ -136,6 +136,7 @@ AccessControlInfo:
     GetThreadContext: 59
     Break: 60
     OutputDebugString: 61
+    InvalidateProcessDataCache: 82
     FlushProcessDataCache: 84
     SetProcessMemorySpatialQuery: 85
     ControlProcessMemory: 112
@@ -156,7 +157,11 @@ AccessControlInfo:
    - ac:u
    - ps:ps
    # - http:C # download content
-   # - ssl:C
+   - ssl:C
+   - dsp::DSP
+   - ir:rst
+   - mvd:STD
+   - ptm:sysm
    # - pxi:dev # low level processor
    # - dsp::DSP # música
 

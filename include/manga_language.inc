@@ -5,7 +5,7 @@ static string tr(const string &s){
  static const std::pair<const char*,const char*> entries[]={
  {"Inicio","Home"},{"Buscar","Search"},{"Historial","History"},{"Ajustes","Settings"},
  {"Buscar manga...","Search manga..."},{"Buscar manga","Search manga"},{"Seguir leyendo","Continue reading"},{"Guardados","Saved"},{"Explorar","Explore"},{"Novedades / MangaPill","Latest / MangaPill"},{"Novedades / MangaKatana","Latest / MangaKatana"},
- {"Fuente   /   ","Source   /   "},{"Abrir guardados","Open saved"},{"Comprobar fuentes","Check sources"},{"Logs de prueba   /   ","Debug logs   /   "},{"Salir de Natha's Reader","Exit Natha's Reader"},
+ {"Fuente   /   ","Source   /   "},{"Abrir guardados","Open saved"},{"Comprobar fuentes","Check sources"},{"Logs de prueba   /   ","Debug logs   /   "},{"Salir de LionDen","Exit LionDen"},
  {"Resultados","Results"},{"Descargas","Downloads"},{"X  Buscar manga","X  Search manga"},{"Sin capitulos","No chapters"},{"Pulsa X para buscar una serie","Press X to search for a series"},
  {"A Cambiar   B Inicio   START Salir","A Change   B Home   START Exit"},{"Y Eliminar   A Abrir   L/R Pestanas","Y Delete   A Open   L/R Tabs"},{"A Continuar   Y Capitulos   B Atras","A Resume   Y Chapters   B Back"},{"L/R Pestanas   X Buscar   A Abrir   B Atras","L/R Tabs   X Search   A Open   B Back"},
  {"B  Cancelar","B  Cancel"},{"A  Elegir    B  Atras","A  Select    B  Back"},{"A / B  Volver","A / B  Back"},{"Volver","Back"},{"A Seleccionar / B Volver","A Select / B Back"},{"A  Seleccionar","A  Select"},

@@ -13,4 +13,4 @@ def verify(d):
  if d[offset+256:offset+260]!=b'NCCH':raise ValueError('NCCH ausente')
  if d[offset+280:offset+288][::-1].hex().upper()!=tid:raise ValueError('ID NCCH diferente')
  print('CIA verificada. Title ID',tid)
-if __name__=='__main__':verify(Path('NathasReader.cia').read_bytes())
+if __name__=='__main__':verify(Path('LionDen.cia').read_bytes())

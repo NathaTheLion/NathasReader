@@ -31,7 +31,7 @@ include $(DEVKITARM)/3ds_rules
 BASE_TARGET	:=	3dslibris
 DEBUG_TARGET	:=	$(BASE_TARGET)-debug
 DEBUG_BUILD	:=	build-debug
-TARGET		?=	NathasReader
+TARGET		?=	LionDen
 BUILD		?=	build
 
 SOURCES		:=	source \
@@ -85,8 +85,8 @@ GRAPHICS	:=	gfx
 endif
 GFXBUILD	:=	$(BUILD)
 
-DEFAULT_APP_TITLE	:=	Natha's Reader
-DEFAULT_APP_DESCRIPTION	:= Natha's Reader 0.2.0 (Manga3DS fork)
+DEFAULT_APP_TITLE	:=	LionDen
+DEFAULT_APP_DESCRIPTION	:= LionDen 0.3.0 - Manga and Anime
 DEFAULT_APP_AUTHOR	:=	Natha / comadreja / Rigle
 APP_TITLE_OVERRIDE	?=
 APP_DESCRIPTION_OVERRIDE ?=
@@ -241,7 +241,7 @@ LDFLAGS	=	-specs=3dsx.specs $(ARCH) -Wl,-Map,$(notdir $*.map) -Wl,--gc-sections
 # Also cover the SD descriptors owned internally by libctru/newlib and fonts.
 LDFLAGS += -Wl,--wrap=FSFILE_Close,--wrap=FSDIR_Close
 
-LIBS	:= -lcovers -lmupdf -lmupdf-third -ldjvu -lfreetype -lpng -lbz2 -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -lz -lm -lcitro2d -lcitro3d -lctru
+LIBS	:= -Wl,--start-group $(TOPDIR)/.lionden/libanime.a -L$(TOPDIR)/.lionden/ffmpeg-arm/lib -lavformat -lavcodec -lswresample -lavutil -lturbojpeg -lcovers -lmupdf -lmupdf-third -ldjvu -lfreetype -lpng -lbz2 -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -lz -lm -lcitro2d -lcitro3d -lctru -Wl,--end-group
 
 #---------------------------------------------------------------------------------
 # list of directories containing libraries, this must be the top level containing
@@ -371,6 +371,7 @@ stage-romfs:
 	@cp -a "$(SDMC_TEMPLATE)/3ds/$(BASE_TARGET)/resources/." "$(ROMFS_RUNTIME_APPDIR)/resources/"
 	@mkdir -p "$(ROMFS_RUNTIME_APPDIR)/licenses"
 	@cp ca.pem "$(ROMFS)/ca.pem"
+	@cp ca.pem "$(ROMFS)/ca-bundle"
 	@cp LICENSES/Ani3DS-GPL-3.txt "$(ROMFS_RUNTIME_APPDIR)/licenses/"
 	@cp LICENSES/MANGA-CLI.txt "$(ROMFS_RUNTIME_APPDIR)/licenses/"
 	@cp LICENSE "$(ROMFS_RUNTIME_APPDIR)/licenses/LICENSE.txt"
@@ -549,7 +550,7 @@ $(OUTPUT).elf	:	$(TOPDIR)/$(MUPDF_LIB_A) $(TOPDIR)/$(MUPDF_LIB_THIRD_A) $(TOPDIR
 
 $(OFILES_SOURCES) : $(HFILES)
 
-$(OUTPUT).elf	:	$(OFILES) $(CURDIR)/cover-codecs/libcovers.a
+$(OUTPUT).elf	:	$(OFILES) $(CURDIR)/cover-codecs/libcovers.a $(TOPDIR)/.lionden/libanime.a
 
 #---------------------------------------------------------------------------------
 # CIA target (inner build)

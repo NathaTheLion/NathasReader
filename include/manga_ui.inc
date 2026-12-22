@@ -581,8 +581,8 @@ void info(string s,string note,string help){
   lines(t,147,164,desc,ink::small,237,3,14,muted);
  }else{
   t.mark(18,62,42);
-  t.type(17,109,"NATHA'S",white,ink::logo);
-  t.type(17+Canvas::width("NATHA'S ",ink::logo),109,"READER",red,ink::logo);
+  t.type(17,109,"LION",white,ink::logo);
+  t.type(17+Canvas::width("LION ",ink::logo),109,"DEN",red,ink::logo);
   t.type(19,157,note,muted,ink::small);
  }
  t.rect(0,26,400,1,0x292831);strip.draw(t);

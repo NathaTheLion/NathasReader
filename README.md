@@ -1,8 +1,14 @@
-# Natha's Reader — v0.2.1 Alpha
+# LionDen — v0.3.0 Alpha
 
-A Nintendo 3DS homebrew manga reader forked from [Manga3DS v0.1.1](https://github.com/comadrejarottingitself/Manga3DS/tree/v0.1.1), with the original layout, original source integration and a gold/black interface.
+A Nintendo 3DS homebrew manga reader and anime player forked from [Manga3DS v0.1.1](https://github.com/comadrejarottingitself/Manga3DS/tree/v0.1.1), with the original layout, original source integration and a gold/black interface.
 
-## New features
+## Choose a mode
+
+Tap Manga or Anime, or use Left/Right and A. B or START exits the launcher. On CIA, press B at the Manga or Anime home screen to return to the launcher via automatic soft reset. Finish active downloads first. On 3DSX, exit and reopen to change modes. Anime uses [ani3ds by affemitwaffe091](https://github.com/affemitwaffe091/ani3ds/tree/e037ae1e366cc69cb26f0890488bf260061e960c) and requires a New 3DS, New 3DS XL or New 2DS XL. Its settings and downloads use the existing ani3ds SD directory. Old models offer Manga only. This experimental build uses the same Title ID as Natha’s Reader and updates it in place. Back up your SD data before testing.
+
+The build script fetches pinned ani3ds and FFmpeg sources and compiles both into LionDen. The release source archive includes both original source archives in .lionden for rebuilding. See the included ani3ds LICENSE (GPLv3), disclaimer.md and FFmpeg COPYING files. Building also requires curl, pkg-config and the 3ds-libjpeg-turbo portlib.
+
+## Manga features
 - v0.2.1: Download confirmation shows estimated additional size, available SD space, and the number of chapters still needed. Size checks use bounded HTTP metadata samples (not image downloads); estimates can be inaccurate or unknown if sources omit image lengths. A full-series estimate samples up to three missing chapters. B cancels before any files are written.
 - v0.2.1: Experimental Old 3DS/2DS background reading of online and local CBZ chapters, using a single worker and at most one speculative next page. Preloading is skipped at high render detail or low memory. New 3DS streaming retains its wider prefetch window. Real-console testing is still needed.
 - From a series' chapter list, press Y (or tap Download) to choose **Download chapter** or **Download entire series**. All available chapters are written as separate CBZ files, in chapter order. Press B to cancel. Retry the full download to skip existing files and finish the remainder. A source error stops the batch instead of endlessly retrying.
@@ -23,13 +29,13 @@ A Nintendo 3DS homebrew manga reader forked from [Manga3DS v0.1.1](https://githu
 | SELECT | Settings |
 
 ## Install
-- `NathasReader.cia`: install through FBI. On a public release, scan `NathasReader-FBI-QR.png` with FBI > Remote Install > Scan QR Code.
-- `NathasReader.3dsx`: place under `/3ds/NathasReader/` and use Homebrew Launcher. Alternatively extract `NathasReader-HBL.zip` to the SD root.
+- `LionDen.cia`: install through FBI. On a public release, scan `LionDen-FBI-QR.png` with FBI > Remote Install > Scan QR Code.
+- `LionDen.3dsx`: place under `/3ds/LionDen/` and use Homebrew Launcher. Alternatively extract `LionDen-HBL.zip` to the SD root.
 - The fork reuses Manga3DS's existing SD data paths (`/3ds/manga3ds` or `/config/manga3ds`) intentionally, so downloaded chapters, history, and preferences are available. Back up these directories before testing.
 - CIA Title ID: `000400000F7B1900` (distinct from Manga3DS; check for any unrelated installed title with that ID before installing).
 
 ## Build and release
-Linux devkitPro/devkitARM (3DS tools, curl, mbedTLS, FreeType, libpng, bzip2 and zlib), makerom and bannertool. Run `bash compilar-home.sh` to compile the CIA and 3DSX. The GitHub Actions workflow builds both, validates their headers and archives the exact corresponding source. Manually run it for an artifact-only build, or push a `nathas-v*` tag to create an alpha release, including a direct-CIA QR. The installation QR requires a publicly reachable release URL.
+Linux devkitPro/devkitARM (3DS tools, curl, mbedTLS, FreeType, libpng, bzip2 and zlib), makerom and bannertool. Run `bash compilar-home.sh` to compile the CIA and 3DSX. The GitHub Actions workflow builds both, validates their headers and archives the exact corresponding source. Manually run it for an artifact-only build, or push a `lionden-v*` tag to create an alpha release, including a direct-CIA QR. The installation QR requires a publicly reachable release URL.
 
 ## Testing and licensing
 This is experimental and needs testing on real hardware. Binaries are not guaranteed compatible with every 3DS model. Source availability and page image quality depend on external providers. Only use material you are authorized to download or read. No manga is bundled.

@@ -1,10 +1,10 @@
-name: Build Natha's Reader
+name: Build LionDen
 
 on:
   workflow_dispatch:
   push:
     tags:
-      - 'nathas-v*'
+      - 'lionden-v*'
 
 permissions:
   contents: write
@@ -12,11 +12,15 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
-      - name: Test zoom math on host
+      - name: Test launcher and reader on host
         run: |
+          bash -n build-anime.sh
+          python3 -m py_compile package-lionden.py
+          g++ -std=c++17 -Iinclude tests/test_lionden.cpp -o /tmp/lionden-test
+          /tmp/lionden-test
           g++ -std=c++17 -Iinclude tests/test_pdf_view_utils.cpp source/formats/common/pdf_view_utils.cpp -o /tmp/nathas-zoom-test
           /tmp/nathas-zoom-test
           g++ -std=c++17 -Iinclude tests/test_manga_download_size.cpp -o /tmp/nathas-size-test
@@ -26,40 +30,41 @@ jobs:
           docker run --rm -v "$PWD:/project" -w /project devkitpro/devkitarm:20260610 bash -euc '
             export DEVKITPRO=/opt/devkitpro DEVKITARM=/opt/devkitpro/devkitARM
             export PATH="$DEVKITPRO/tools/bin:$DEVKITARM/bin:$PWD/.home-tools:$PATH"
-            if [ ! -f "$DEVKITPRO/portlibs/3ds/lib/libcurl.a" ] || [ ! -f "$DEVKITPRO/portlibs/3ds/lib/libfreetype.a" ]; then
-              dkp-pacman -Sy --needed --noconfirm 3ds-dev 3ds-curl 3ds-mbedtls 3ds-freetype 3ds-libpng 3ds-zlib 3ds-bzip2
+            if [ ! -f "$DEVKITPRO/portlibs/3ds/lib/libturbojpeg.a" ] || [ ! -f "$DEVKITPRO/portlibs/3ds/lib/libcurl.a" ] || [ ! -f "$DEVKITPRO/portlibs/3ds/lib/libfreetype.a" ]; then
+              dkp-pacman -Sy --needed --noconfirm 3ds-dev 3ds-libjpeg-turbo 3ds-curl 3ds-mbedtls 3ds-freetype 3ds-libpng 3ds-zlib 3ds-bzip2
             fi
+            apt-get update && apt-get install -y --no-install-recommends curl pkg-config gcc
             bash compilar-home.sh
-            test -s NathasReader.3dsx
-            test -s NathasReader.cia
+            test -s LionDen.3dsx
+            test -s LionDen.cia
           '
       - name: Validate and package
         run: |
           python3 check_cia.py
-          python3 -c "from pathlib import Path; assert Path('NathasReader.3dsx').read_bytes()[:4] == b'3DSX'"
-          mkdir -p release/3ds/NathasReader
-          cp NathasReader.3dsx release/3ds/NathasReader/
-          (cd release && zip -qr ../NathasReader-HBL.zip 3ds)
-          git archive --format=tar.gz --prefix=NathasReader-source/ HEAD > NathasReader-source.tar.gz
-          sha256sum NathasReader.cia NathasReader.3dsx NathasReader-HBL.zip NathasReader-source.tar.gz > SHA256SUMS
+          python3 -c "from pathlib import Path; assert Path('LionDen.3dsx').read_bytes()[:4] == b'3DSX'"
+          mkdir -p release/3ds/LionDen
+          cp LionDen.3dsx release/3ds/LionDen/
+          (cd release && zip -qr ../LionDen-HBL.zip 3ds)
+          python3 package-lionden.py
+          sha256sum LionDen.cia LionDen.3dsx LionDen-HBL.zip LionDen-source.tar.gz > SHA256SUMS
       - name: Generate FBI QR for tagged release
-        if: startsWith(github.ref, 'refs/tags/nathas-v')
+        if: startsWith(github.ref, 'refs/tags/lionden-v')
         run: |
           python3 -m pip install 'qrcode[pil]'
-          python3 -c "import qrcode, os; url='https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/releases/download/'+os.environ['GITHUB_REF_NAME']+'/NathasReader.cia'; qrcode.make(url).save('NathasReader-FBI-QR.png')"
+          python3 -c "import qrcode, os; url='https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/releases/download/'+os.environ['GITHUB_REF_NAME']+'/LionDen.cia'; qrcode.make(url).save('LionDen-FBI-QR.png')"
       - uses: actions/upload-artifact@v4
         with:
-          name: NathasReader
+          name: LionDen
           path: |
-            NathasReader.cia
-            NathasReader.3dsx
-            NathasReader-HBL.zip
-            NathasReader-source.tar.gz
+            LionDen.cia
+            LionDen.3dsx
+            LionDen-HBL.zip
+            LionDen-source.tar.gz
             SHA256SUMS
-            NathasReader-FBI-QR.png
+            LionDen-FBI-QR.png
       - name: Publish alpha release
-        if: startsWith(github.ref, 'refs/tags/nathas-v')
+        if: startsWith(github.ref, 'refs/tags/lionden-v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "Natha's Reader ${GITHUB_REF_NAME#nathas-v} (alpha)" --notes 'Experimental build. Includes corresponding source. Install CIA via FBI or use the 3DSX with Homebrew Launcher. Scan the supplied QR in FBI Remote Install. Hardware verification is pending.' NathasReader.cia NathasReader.3dsx NathasReader-HBL.zip NathasReader-source.tar.gz SHA256SUMS NathasReader-FBI-QR.png
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "LionDen ${GITHUB_REF_NAME#lionden-v} (alpha)" --notes 'Experimental New 3DS build. Replaces Natha Reader on install. CIA: press B on either mode home screen to return to LionDen. Includes corresponding source. Install CIA via FBI or use the 3DSX with Homebrew Launcher. Scan the supplied QR in FBI Remote Install. Hardware verification is pending.' LionDen.cia LionDen.3dsx LionDen-HBL.zip LionDen-source.tar.gz SHA256SUMS LionDen-FBI-QR.png

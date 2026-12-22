@@ -147,11 +147,30 @@ int halt(Text *presenter, const char *msg, int vblanks) {
   return halt(presenter, vblanks);
 }
 
+extern "C" int lionden_anime_main(int, char **);
+extern int LionDenMenu(bool);
+static bool return_to_launcher = false;
+extern "C" void lionden_back(void) {
+  if (!envIsHomebrew()) return_to_launcher = true;
+}
+
+static int finish_mode(int result) {
+  // Only an explicit B on a mode's home screen should relaunch the CIA.
+  // Both modes have released their graphics and worker resources here.
+  if (return_to_launcher && result == 0 && !aptShouldClose())
+    aptSetChainloaderToSelf();
+  return result;
+}
 int main(int argc, char **argv) {
   boot_trace::Boot("main entry");
   // Initialize 3DS services
   boot_trace::Boot("before gfxInitDefault");
   gfxInitDefault();
+  bool is_new_3ds = false;
+  APT_CheckNew3DS(&is_new_3ds);
+  const int mode = LionDenMenu(is_new_3ds);
+  if (mode < 0) { gfxExit(); return 0; }
+  if (mode == 1 && is_new_3ds) return finish_mode(lionden_anime_main(argc, argv));
   boot_trace::Boot("after gfxInitDefault");
   screen_idle::InitPlatform();
   aptHook(&g_early_apt_hook_cookie, EarlyAptHook, NULL);
@@ -161,16 +180,11 @@ int main(int argc, char **argv) {
   // Once App::Run() starts, BlitToFramebuffer() takes over both screens.
   consoleInit(GFX_BOTTOM, NULL);
 
-  bool is_new_3ds = false;
-  APT_CheckNew3DS(&is_new_3ds);
   if (is_new_3ds) {
     osSetSpeedupEnable(true);
     // APT_SetAppCpuTimeLimit(30); // Optional: increase CPU time limit for more
     // demanding tasks. Disabled to test.
   }
-
-  extern void MangaBoot();
-  MangaBoot();
 
   boot_trace::Boot("before romfsInit");
   bool romfs_ready =
@@ -253,5 +267,5 @@ int main(int argc, char **argv) {
   boot_trace::Boot("after gfxExit");
   ShutdownTrace("SHUTDOWN returning normally");
   boot_trace::Boot("returning normally");
-  return 0;
+  return finish_mode(result);
 }
