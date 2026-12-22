@@ -51,7 +51,8 @@ bool BuildCbzSlotFromPage(const std::string &archive_path,
   fixed_perf::Timer perf_decode(&entries, page_index, zoom_index, "cbz.prefetch_decode");
 
   CbzDecodedPage decoded;
-  int decode_zoom_index = std::min(zoom_index, max_zoom_index);
+  const int detail_index=std::min(pdf_view_utils::MangaDetailZoomIndex(zoom_index,job.job_wide),max_zoom_index);
+  int decode_zoom_index = detail_index;
   bool decoded_ok = false;
   for (int try_zoom = decode_zoom_index; try_zoom >= 0; --try_zoom) {
     if (DecodeCbzPageImage(bytes, try_zoom, top_width, top_height, &decoded)) {
@@ -91,7 +92,7 @@ bool BuildCbzSlotFromPage(const std::string &archive_path,
                    std::max(1, decoded.original_width),
                (float)top_height /
                    std::max(1, decoded.original_height));
-  const float zoom = pdf_view_utils::MangaZoomForIndex(zoom_index);
+  const float zoom = pdf_view_utils::MangaZoomForIndex(detail_index);
   const int interactive_width = std::max(
       1, std::min(decoded.source_bitmap.width,
                   (int)(decoded.original_width * fit_scale * zoom + 0.5f)));
@@ -400,9 +401,10 @@ CbzPreloadPumpResult PumpCbzPreloadWorker(Book::CbzState *cbz_state,
     }
     if(manga_online::IsVirtual(cbz_state->archive_path))auditLog("complete",w->job_page_index,w->job_result);
 
-    const bool resized=manga_online::IsVirtual(cbz_state->archive_path)&&!w->compressed_only&&
+    const bool resized=!w->compressed_only&&
       (w->job_tw!=cbz_state->target_top_width||w->job_th!=cbz_state->target_top_height||
-       w->job_bw!=cbz_state->target_bottom_width||w->job_bh!=cbz_state->target_bottom_height);
+       w->job_bw!=cbz_state->target_bottom_width||w->job_bh!=cbz_state->target_bottom_height||
+       w->job_wide!=cbz_state->wide_top_screen);
     if(resized)audit19::event("resize_redecode",w->job_page_index);
     if (resized || (!w->job_result && w->cancel.load()) || w->job_zoom_index != cbz_state->viewport.zoom_index) {
       cbz_state->attempted.erase(w->job_page_index);
@@ -521,6 +523,7 @@ CbzPreloadPumpResult PumpCbzPreloadWorker(Book::CbzState *cbz_state,
   w->job_page_index = target_page;
   w->job_zoom_index = cbz_state->viewport.zoom_index;
   w->job_max_zoom=cbz_state->viewport.max_zoom_index;
+  w->job_wide=cbz_state->wide_top_screen;
   w->job_tw=cbz_state->target_top_width;w->job_th=cbz_state->target_top_height;
   w->job_bw=cbz_state->target_bottom_width;w->job_bh=cbz_state->target_bottom_height;
   w->job_archive_path = cbz_state->archive_path;

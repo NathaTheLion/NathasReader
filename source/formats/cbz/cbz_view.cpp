@@ -191,7 +191,7 @@ void DrawCbzLoadFailure(Book *book, Text *ts, int page_index,
   ts->SetPen(12, 28);
   ts->PrintString("image decode failed");
   ts->SetPen(12, 48);
-  ts->PrintString("use L/R or B to leave");
+  ts->PrintString("D-pad: pages | B: leave");
   if (!reason.empty()) {
     ts->SetPen(12, 72);
     ts->PrintString(reason.c_str());
@@ -329,7 +329,7 @@ bool EnsureCbzSourceLoaded(Book::CbzState *cbz_state, int page_index,
   // text blurry. Keep the synchronous source at least at the 2x-fit preset;
   // the existing fallback still permits smaller decodes if one fails.
   const int decode_zoom_index = debug_runtime::ForceSynchronousCbzDecode()
-                                    ? std::max(zoom_index, 4)
+                                    ? std::max(zoom_index, pdf_view_utils::kMangaQualityZoomIndex)
                                     : zoom_index;
   const bool decoded_ok =
       cbz_state->djvu
@@ -623,6 +623,13 @@ void Book::DrawCurrentCbzView(Text *ts) {
   if (cbz_state->wide_top_screen != wide) {
     cbz_state->gpu_draw_failed = false;
     cbz_state->wide_top_screen = wide;
+    // Wide mode requires fresh high-detail streaming bitmaps, not stretched
+    // copies of the previous 400px cache. Keep zoom and pan position.
+    ResetCbzBitmapCache(&cbz_state->current_interactive);
+    ResetCbzAdjacentSlot(&cbz_state->prev_slot);
+    ResetCbzAdjacentSlot(&cbz_state->second_prev);
+    ResetCbzAdjacentSlot(&cbz_state->next_slot);
+    cbz_state->recent14.clear();cbz_state->future.clear();cbz_state->attempted.clear();cbz_state->requested=-1;
   }
 
   const fixed_layout_screen::TargetDimensions top_dims =
@@ -844,15 +851,16 @@ bool Book::ChangeCbzZoom(int delta) {
   if (!IsCbz() || !cbz_state || delta == 0)
     return false;
 
-  const int next = std::min(
-      cbz_state->viewport.max_zoom_index,
-      pdf_view_utils::ClampInteractiveZoomIndexForDevice(
-          cbz_state->viewport.zoom_index + delta, cbz_state->is_new_3ds));
+  const int next = std::min(cbz_state->viewport.max_zoom_index,
+      pdf_view_utils::ClampMangaZoomIndex(cbz_state->viewport.zoom_index + delta));
   if (next == cbz_state->viewport.zoom_index)
     return false;
 
   cbz_state->opening15=false;
   cbz_state->viewport.zoom_index = next;
+  const auto visible = ComputeCurrentCbzViewport(cbz_state);
+  cbz_state->viewport.center_x=visible.left+visible.width*0.5f;
+  cbz_state->viewport.center_y=visible.top+visible.height*0.5f;
   ResetCbzBitmapCache(&cbz_state->current_interactive);
   ResetCbzAdjacentSlot(&cbz_state->prev_slot);
   ResetCbzAdjacentSlot(&cbz_state->second_prev);
@@ -892,12 +900,16 @@ bool Book::MoveCbzViewportToPreview(int touch_x, int touch_y) {
 bool Book::TranslateCbzViewport(float dx, float dy) {
   if (!IsCbz() || !cbz_state)
     return false;
-  const float new_x =
-      std::max(0.0f, std::min(1.0f, cbz_state->viewport.center_x + dx));
-  const float new_y =
-      std::max(0.0f, std::min(1.0f, cbz_state->viewport.center_y + dy));
-  if (std::abs(new_x - cbz_state->viewport.center_x) < 0.0005f &&
-      std::abs(new_y - cbz_state->viewport.center_y) < 0.0005f)
+  // Pan from the visible center, not an out-of-range stored page-turn anchor.
+  // This removes the dead travel at the top/bottom and avoids redrawing when
+  // the complete image is already visible on an axis.
+  const auto visible=ComputeCurrentCbzViewport(cbz_state);
+  const float old_x=visible.left+visible.width*0.5f;
+  const float old_y=visible.top+visible.height*0.5f;
+  const float half_x=visible.width*0.5f,half_y=visible.height*0.5f;
+  const float new_x=std::max(half_x,std::min(1.0f-half_x,old_x+dx));
+  const float new_y=std::max(half_y,std::min(1.0f-half_y,old_y+dy));
+  if (std::abs(new_x-old_x)<0.0005f && std::abs(new_y-old_y)<0.0005f)
     return false;
   cbz_state->viewport.center_x = new_x;
   cbz_state->viewport.center_y = new_y;

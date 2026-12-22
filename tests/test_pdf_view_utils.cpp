@@ -45,6 +45,13 @@ void TestZoomPresets() {
   ExpectNear("zoom preset 1.0", pdf_view_utils::ZoomForIndex(2), 1.0f);
   ExpectNear("zoom preset 3.0", pdf_view_utils::ZoomForIndex(5), 3.0f);
   ExpectNear("zoom preset 4.0", pdf_view_utils::ZoomForIndex(6), 4.0f);
+  const float manga_presets[]={1.0f,1.1f,1.25f,1.5f,1.75f,2.0f,2.25f,2.5f,3.0f,3.5f,4.0f};
+  for(int i=0;i<11;++i)ExpectNear("manga preset",pdf_view_utils::MangaZoomForIndex(i+2),manga_presets[i]);
+  ExpectEq("manga zoom clamps low",pdf_view_utils::ClampMangaZoomIndex(-99),2);
+  ExpectEq("manga zoom clamps high",pdf_view_utils::ClampMangaZoomIndex(99),12);
+  ExpectEq("wide fit requests 200% raster detail",pdf_view_utils::MangaDetailZoomIndex(2,true),7);
+  ExpectEq("wide resolution is capped to 400%",pdf_view_utils::MangaDetailZoomIndex(12,true),12);
+  ExpectEq("400px mode uses requested detail",pdf_view_utils::MangaDetailZoomIndex(4,false),4);
 }
 
 void TestDevicePolicies() {

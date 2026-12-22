@@ -22,6 +22,8 @@
 #include "reader/reader_controls.h"
 #include "book/book.h"
 #include "book/page.h"
+#include "manga_progress.h"
+#include "formats/common/pdf_view_utils.h"
 #include "shared/app_flow_utils.h"
 #include "shared/battery_utils.h"
 #include "shared/orientation_utils.h"
@@ -278,6 +280,14 @@ void StatusController::UpdateStatus()
                        (u16)hud_layout.time_clear_bottom);
     app_.ts->SetPen(time_x, hud_layout.time_y);
     app_.ts->PrintString(tmsg);
+
+    if(current_book->IsCbz()){
+      char zoom_msg[32];
+      const int zoom=pdf_view_utils::ClampMangaZoomIndex(m3::passage15().zoom);
+      snprintf(zoom_msg,sizeof(zoom_msg),"%d%% | %s",(int)(100*pdf_view_utils::MangaZoomForIndex(zoom)+0.5f),app_.ts->IsWideTopScreenActive()?"800px":"400px");
+      app_.ts->ClearRect(0,(u16)hud_layout.time_clear_top,(u16)std::max(0,time_x-5),(u16)hud_layout.time_clear_bottom);
+      app_.ts->SetPen(5,hud_layout.time_y);app_.ts->PrintString(zoom_msg);
+    }
 
     if (current_book && current_book->GetPageCount() > 0)
     {

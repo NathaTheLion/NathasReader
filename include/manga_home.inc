@@ -99,7 +99,7 @@ string menu(){
   if(!feedK.empty()&&mode!=2){rows.push_back(feedK);heads.push_back("Novedades / MangaKatana");}
   if(rows.empty()){rows.push_back({"Buscar manga"});heads.push_back("Explorar");}
   shelf=min(shelf,(int)rows.size()-1);
-  List settings={"Fuente   /   "+modes[mode],"Abrir guardados","Comprobar fuentes",string("Logs de prueba   /   ")+(audit19::logging23()?"ON":"OFF"),"Idioma / Language","Salir de Manga3DS"};
+  List settings={"Fuente   /   "+modes[mode],"Abrir guardados","Comprobar fuentes",string("Logs de prueba   /   ")+(audit19::logging23()?"ON":"OFF"),"Idioma / Language","Salir de Natha's Reader"};
   List&v=tab==0?rows[shelf]:tab==1?results:tab==2?hist:tab==3?files:settings;
   int &p=cursor[tab];p=max(0,min(p,(int)v.size()-1));
   int first=tab==4?max(0,p-4):tab==0?max(0,p-3):tab==1?p/8*8:p/3*3;
@@ -146,7 +146,7 @@ string menu(){
        b.label(24,y+10,tr(v[q]));b.label(283,y+10,p==q?"A":">",p==q?red:muted);
        continue;
       }
-      int y=38+(q-first)*64;box(b,9,y,302,60,q==p?0x2a1218:panel);if(q==p)b.rect(9,y+4,3,52,red);
+      int y=38+(q-first)*64;box(b,9,y,302,60,q==p?0x332917:panel);if(q==p)b.rect(9,y+4,3,52,red);
       int x=20;if(tab!=4){cover(b,v[q],16,y+3,39,54);x=62;}
       b.label(x,y+15,(tab==4?v[q]:titleOf(owner(v[q]))).substr(0,30));
       b.label(x,y+35,tab==4?"A  Seleccionar":v[q].substr(v[q].size()>29?v[q].size()-29:0),muted);

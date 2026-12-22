@@ -111,7 +111,7 @@ int main() {
     }
     assert(s.hasRecent14(9)&&s.hasRecent14(8)&&!s.hasRecent14(7));
     puts("PASS 20000 bidirectional swaps, 10000 jumps, zoom rejection, 4 MiB limit");
-    assert(pdf_view_utils::MangaZoomForIndex(4)==2.25f);
+    assert(pdf_view_utils::MangaZoomForIndex(8)==2.25f);
     assert(pdf_view_utils::ZoomForIndex(4)==2.0f);
   }
   Book::CbzState::BitmapCache reset_cache;
@@ -129,7 +129,7 @@ int main() {
   assert(reads == 1 && decodes == 1 && "synchronous page must read and decode once");
   assert(s.current_interactive.pixels.empty() &&
          "synchronous view must not duplicate a sufficient decoded source");
-  assert(s.current_source.zoom_index == 4 &&
+  assert(s.current_source.zoom_index == pdf_view_utils::kMangaQualityZoomIndex &&
          "synchronous CBZ pages need a readable source at low zoom");
   s.gpu_draw_failed=true;
   assert(EnsureCbzInteractiveCache(&s, 0) && reads == 1);
@@ -146,7 +146,7 @@ int main() {
   FixtureState bucket;
   bucket.viewport.zoom_index = 2;
   assert(EnsureCbzPreviewCache(&bucket, 0));
-  assert(bucket.current_source.zoom_index == 4);
+  assert(bucket.current_source.zoom_index == pdf_view_utils::kMangaQualityZoomIndex);
   const int bucket_reads = reads;
   bucket.viewport.zoom_index = 3;
   assert(EnsureCbzInteractiveCache(&bucket, 0) && reads == bucket_reads && "decoded dimensions already cover this zoom");
@@ -187,7 +187,7 @@ int main() {
   fail_read=false; errors.failed_page=-1; max_decode_zoom=-1;
   attempted_zooms.clear();
   assert(!EnsureCbzInteractiveCache(&errors, 1));
-  assert((attempted_zooms == std::vector<int>{4, 3, 2, 1, 0}));
+  assert((attempted_zooms == std::vector<int>{7, 6, 5, 4, 3, 2, 1, 0}));
   assert(errors.last_error == "decode failed" && errors.current_source.page == 0);
   assert(errors.current_source.bitmap.pixels.data() == source);
   max_decode_zoom=99; errors.failed_page=-1; fail_scale=true;

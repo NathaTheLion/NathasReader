@@ -107,9 +107,19 @@ namespace fixed_layout_input {
 
 bool HandleInBook(App &app, Book *book, Text *ts, const FrameInput &input,
                   uint16_t *pagecurrent, uint16_t pagecount,
-                  const ReaderControls &ctrl) {
+                  const ReaderControls &base_ctrl) {
   const uint32_t keys = input.keys_down;
   const uint32_t held = input.keys_held;
+  ReaderControls ctrl=base_ctrl;
+  const bool manga=book->IsCbz();
+  if(manga){
+    // One pair of page keys. Shoulders are dedicated to zoom, so a press
+    // can never accidentally open the next chapter at a page boundary.
+    ctrl.fixed_shoulder_next=ctrl.fixed_shoulder_prev=0;
+    ctrl.fixed_chapter_next=ctrl.fixed_chapter_prev=0;
+    ctrl.zoom_in=KEY_R;ctrl.zoom_out=KEY_L;
+    ctrl.back_to_library|=KEY_B;
+  }
   bool status_dirty = false;
   bool viewport_drawn = false;
 
@@ -124,7 +134,18 @@ bool HandleInBook(App &app, Book *book, Text *ts, const FrameInput &input,
     delay_deferred();
   };
 
-  if (keys & ctrl.zoom_in) {
+  if (manga && (keys & KEY_X)) {
+    const bool wide=!app.prefs->fixed_layout_wide_top_screen;
+    if(ts->SetTopScreenWideMode(wide)){
+      app.prefs->fixed_layout_wide_top_screen=wide;
+      app.prefs->RequestWrite();
+      draw_viewport();status_dirty=true;
+    }
+  } else if (manga && (keys & KEY_A)) {
+    if(book_renderer::ChangeFixedLayoutZoom(book,-pdf_view_utils::kMangaMaxZoomIndex)){
+      draw_viewport();status_dirty=true;
+    }
+  } else if (keys & ctrl.zoom_in) {
     if (book_renderer::ChangeFixedLayoutZoom(book, 1)) {
       book_nav::DrawPage(book, ts);
       status_dirty = true;

@@ -31,7 +31,7 @@ include $(DEVKITARM)/3ds_rules
 BASE_TARGET	:=	3dslibris
 DEBUG_TARGET	:=	$(BASE_TARGET)-debug
 DEBUG_BUILD	:=	build-debug
-TARGET		?=	Manga3DS
+TARGET		?=	NathasReader
 BUILD		?=	build
 
 SOURCES		:=	source \
@@ -85,16 +85,16 @@ GRAPHICS	:=	gfx
 endif
 GFXBUILD	:=	$(BUILD)
 
-DEFAULT_APP_TITLE	:=	Manga3DS
-DEFAULT_APP_DESCRIPTION	:= Manga3DS 0.1
-DEFAULT_APP_AUTHOR	:=	comadreja + Rigle
+DEFAULT_APP_TITLE	:=	Natha's Reader
+DEFAULT_APP_DESCRIPTION	:= Natha's Reader 0.2.0 (Manga3DS fork)
+DEFAULT_APP_AUTHOR	:=	Natha / comadreja / Rigle
 APP_TITLE_OVERRIDE	?=
 APP_DESCRIPTION_OVERRIDE ?=
 APP_AUTHOR_OVERRIDE	?=
 APP_TITLE	:=	$(if $(APP_TITLE_OVERRIDE),$(APP_TITLE_OVERRIDE),$(DEFAULT_APP_TITLE))
 APP_DESCRIPTION	:=	$(if $(APP_DESCRIPTION_OVERRIDE),$(APP_DESCRIPTION_OVERRIDE),$(DEFAULT_APP_DESCRIPTION))
 APP_AUTHOR	:=	$(if $(APP_AUTHOR_OVERRIDE),$(APP_AUTHOR_OVERRIDE),$(DEFAULT_APP_AUTHOR))
-ICON		:=	assets/release/manga.png
+ICON		:=	assets/release/nathas-reader.png
 
 DEBUG_LOGGING	?=	0
 DEBUG_OPTIMIZATION ?= -Og
@@ -144,7 +144,7 @@ endif
 CIA_RSF		:=	assets/cia/build-cia.rsf
 CIA_DEBUG_RSF	:=	assets/cia/build-cia-debug.rsf
 CIA_SAFE_DEBUG_RSF	:=	assets/cia/build-cia-safe-debug.rsf
-CIA_BANNER_IMG	:=	assets/release/manga-home.png
+CIA_BANNER_IMG	:=	assets/release/nathas-home.png
 CIA_BANNER_WAV	:=	assets/cia/manga-home.wav
 CIA_LOGO	:=	assets/cia/logo.bcma.lz
 CIA_TMPDIR	:=	$(BUILD)/cia

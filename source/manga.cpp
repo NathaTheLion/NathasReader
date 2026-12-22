@@ -68,7 +68,7 @@ int pick(string title,const List&items,int&pos,string tip="",string detail="",u3
  }
  stop=true;return -1;
 }
-void notice(string msg){if(!stop&&!cancel){int n=0;pick("Manga3DS",{"Volver"},n,"A / B  Volver",msg);}}
+void notice(string msg){if(!stop&&!cancel){int n=0;pick("Natha's Reader",{"Volver"},n,"A / B  Volver",msg);}}
 string keyinput(){
  SwkbdState kb;char s[96]={};
  swkbdInit(&kb,SWKBD_TYPE_NORMAL,2,70);swkbdSetHintText(&kb,tr("Buscar manga").c_str());
@@ -78,7 +78,9 @@ string keyinput(){
 string path(string name){return paths::GetSdmcBase()+"/"+name;}
 List load(string name){
  List v;FILE*f=fopen(path(name).c_str(),"r");if(!f)f=fopen(path(name+".old").c_str(),"r");if(!f)return v;
- char line[1024];while(v.size()<1000&&fgets(line,sizeof line,f)){
+ // The chapter parser supports up to 4000 chapters; retain the complete index.
+ const size_t limit=starts(name,"index15")?4001:1000;
+ char line[1024];while(v.size()<limit&&fgets(line,sizeof line,f)){
   string s=line;s.resize(s.find_first_of("\r\n")==string::npos?s.size():s.find_first_of("\r\n"));
   if(!s.empty()&&s.find_first_of("\\:") == string::npos && s.find('/')==string::npos)v.push_back(s);
   else if(series(s,base(s)) || ((starts(name,"resume")||starts(name,"index15"))&&starts(s,"https://")))v.push_back(s);
@@ -189,9 +191,9 @@ string filename(string parent,string chapter){
  return s+suffix;
 }
 bool exists(string file){return access((paths::GetBookDir()+"/"+file).c_str(),F_OK)==0;}
-template<class Client> bool download(Client&net,string chapter,string file){
+template<class Client> bool download(Client&net,string chapter,string file,string batch=""){
  if(exists(file))return true;
- display("Abriendo",{},0,"B  Cancelar",file);
+ display("Abriendo",{},0,"B  Cancelar",batch+file);
  string html;if(!net.get(chapter,html))return false;
  List imgs=pages(move(html),base(chapter));
  if(imgs.empty()||imgs.size()>800){err="No hay paginas compatibles. Prueba otra fuente.";return false;}
@@ -201,7 +203,7 @@ template<class Client> bool download(Client&net,string chapter,string file){
  if(!z){err="Error al crear el CBZ en la SD.";return false;}
  string data;bool ok=true;size_t total=0;
  for(unsigned i=0;i<imgs.size();i++){
-  display("Descargando",{},0,"B  Cancelar",file+"   /   "+to_string(i+1)+" de "+to_string(imgs.size())+"   /   "+to_string(total/1024)+" KiB",100*i/imgs.size());
+  display("Descargando",{},0,"B  Cancelar",batch+to_string(i+1)+"/"+to_string(imgs.size())+"  |  "+to_string(total/1024)+" KiB  /  "+file,100*i/imgs.size());
   if(!net.get(imgs[i],data,chapter)&&!net.get(imgs[i],data,chapter)){ok=false;if(cancel)audit19::eventf("download_cancel",(int)i,"total=%d",(int)imgs.size());break;}
   bool jpg=starts(data,"\xff\xd8\xff"),png=starts(data,"\x89PNG\r\n\x1a\n");
   if((jpg&&(data.size()<4||data.find("\xff\xd9",2)==string::npos))||(png&&data.find("IEND")==string::npos)||(!jpg&&!png)){err="Pagina "+to_string(i+1)+" sin JPEG/PNG. Prueba otra fuente.";ok=false;break;}
@@ -224,6 +226,36 @@ List local(){
 string nameOf(string s){return (base(s)==K?"[K] ":"[P] ")+pretty(last(s));}
 #include "manga_ui.inc"
 #include "manga_prediction.inc"
+// Reuse the one-chapter CBZ writer, one chapter at a time. Completed files
+// remain usable after cancellation, and a retry skips them.
+static void downloadSeries(Network&net,const string&parent,const List&chapters){
+ List index=chapters;index.insert(index.begin(),parent);
+ if(!save("index15"+idof(parent),index)){notice("Error de escritura");return;}
+ size_t completed=0,added=0;
+ bool failed=false;
+ string failure;
+ for(size_t i=0;i<chapters.size();++i){
+  if(!aptMainLoop()){stop=true;break;}
+  hidScanInput();if(hidKeysDown()&KEY_B){cancel=true;break;}
+  const string file=filename(parent,chapters[i]);
+  const bool hadFile=exists(file);
+  const string batch=tr("Capitulos")+" "+to_string(i+1)+"/"+to_string(chapters.size())+"  |  ";
+  if(!hadFile&&!download(net,chapters[i],file,batch)){
+   failed=!cancel&&!stop;failure=err;break;
+  }
+  if(!remember(file,parent)){failed=true;failure=tr("Error de escritura");break;}
+  ++completed;
+  if(!hadFile)++added;
+  if(i==0)recoverLocalCover(file);
+ }
+ if(stop)return;
+ const bool interrupted=cancel;
+ cancel=false;
+ const string summary=to_string(completed)+"/"+to_string(chapters.size())+"  |  "+tr("Nuevos")+": "+to_string(added);
+ if(failed)notice(tr("Descarga detenida")+"  "+summary+"  /  "+tr(failure));
+ else if(interrupted)notice(tr("Descarga cancelada")+"  "+summary);
+ else notice(tr("Serie descargada")+"  "+summary);
+}
 int match12(const string &,const List &,const List &);
 Progress12 resolve19(const string &parent,const List &chapters,int pos,const string &file){
  auto saved=readProgress(file);
@@ -270,8 +302,16 @@ struct Session{
     notice(save("saved",v)?(add?"Serie guardada":"Serie retirada"):"Error al guardar");continue;
    }
    string file=filename(parent,chapters[pos]);
-   if(n==-3&&!single){List index=chapters;index.insert(index.begin(),parent);save("index15"+idof(parent),index);}
-   if(n==-3){prediction17.reset();if(download(net,chapters[pos],file)){remember(file,parent);recoverLocalCover(file);return file;}notice(err);continue;}
+   if(n==-3){
+    prediction17.reset();
+    int action=0;
+    const int choice=pick("Descargas",{"Descargar capitulo","Descargar serie completa"},action,"B  Cancelar",titleOf(parent));
+    if(choice<0)continue;
+    if(choice==1){downloadSeries(net,parent,chapters);continue;}
+    if(!single){List index=chapters;index.insert(index.begin(),parent);if(!save("index15"+idof(parent),index)){notice("Error de escritura");continue;}}
+    if(download(net,chapters[pos],file)){remember(file,parent);recoverLocalCover(file);return file;}
+    notice(err);continue;
+   }
    if(exists(file)){prediction17.reset();remember(file,parent);return file;}
    display("Abriendo",{},0,"B  Cancelar",file);
    u64 begin=osGetTime(),deadline=begin+9000;

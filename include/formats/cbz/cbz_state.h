@@ -76,6 +76,7 @@ struct Book::CbzState {
     } ahead;
     int failed_anchor = -1, failed_target = -1;
     int job_max_zoom=0, job_tw=0, job_th=0, job_bw=0, job_bh=0;
+    bool job_wide=false;
     int prefetch_anchor = -1;
     int prefetch_offset = 2;
     AdjacentSlot result_slot;

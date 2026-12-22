@@ -1,13 +1,13 @@
 BasicInfo:
-  Title                   : "Manga3DS"
+  Title                   : "Natha's Reader"
   CompanyCode             : "00"
-  ProductCode             : "CTR-H-MG3S"
+  ProductCode             : "CTR-H-NTHR"
   ContentType             : Application
   Logo                    : Homebrew
 
 TitleInfo:
   Category                : Application
-  UniqueId                : 0xF4A73
+  UniqueId                : 0xF7B19
 
 RomFs:
   RootPath                : $(APP_ROMFS)

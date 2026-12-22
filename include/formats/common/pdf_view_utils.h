@@ -39,8 +39,24 @@ int ClampInteractiveZoomIndexForDevice(int zoom_index, bool is_new_3ds);
 int DefaultZoomIndex();
 DevicePolicy GetDevicePolicy(bool is_new_3ds);
 float ZoomForIndex(int zoom_index);
+// CBZ zoom is relative to full-page fit. The first two tiers are internal
+// decode fallbacks, not user-selectable zoom levels. Keep PDF presets intact.
+static constexpr int kMangaFitZoomIndex = 2;
+static constexpr int kMangaQualityZoomIndex = 7; // 200% decode target
+static constexpr int kMangaMaxZoomIndex = 12;
+inline int ClampMangaZoomIndex(int index){
+ return index<kMangaFitZoomIndex?kMangaFitZoomIndex:index>kMangaMaxZoomIndex?kMangaMaxZoomIndex:index;
+}
 inline float MangaZoomForIndex(int index){
- return index==4 ? 2.25f : ZoomForIndex(index);
+ static constexpr float presets[] = {0.5f,0.75f,1.0f,1.1f,1.25f,1.5f,1.75f,2.0f,2.25f,2.5f,3.0f,3.5f,4.0f};
+ return presets[index<0?0:index>kMangaMaxZoomIndex?kMangaMaxZoomIndex:index];
+}
+inline int MangaDetailZoomIndex(int index,bool wide){
+ int tier=ClampMangaZoomIndex(index);
+ if(!wide)return tier;
+ const float target=MangaZoomForIndex(tier)*2.0f;
+ while(tier<kMangaMaxZoomIndex&&MangaZoomForIndex(tier)<target)++tier;
+ return tier;
 }
 
 PreviewLayout ComputePreviewLayout(float page_width, float page_height,

@@ -11,7 +11,7 @@ string idof(string u){
  return to_string(h);
 }
 string thumb(string u){return paths::GetCacheBaseDir()+"/m"+idof(u)+".rgb";}
-void remember(string file,string u){owners[file]=u;save("ref"+idof(file),{u});}
+bool remember(string file,string u){owners[file]=u;return save("ref"+idof(file),{u});}
 string owner(string s){
  if(starts(s,"https://"))return s;
  if(!owners.count(s)){auto v=load("ref"+idof(s));owners[s]=v.empty()?s:v.front();}
@@ -533,7 +533,7 @@ void bar(Canvas&b){
  b.label(3,10,"L",muted);b.label(309,10,"R",muted);
  for(int i=0;i<5;i++){
   int cx=41+i*59;
-  if(i==tab){box(b,cx-27,3,54,22,0x36131f,6);b.rect(cx-12,26,24,2,red);}
+  if(i==tab){box(b,cx-27,3,54,22,0x3a3018,6);b.rect(cx-12,26,24,2,red);}
   b.label(cx-Canvas::width(tr(tabs[i]))/2,10,tr(tabs[i]),i==tab?white:muted);
  }
 }
@@ -573,7 +573,7 @@ void info(string s,string note,string help){
   string source=starts(u,"https")?base(u)==K?"MangaKatana":"MangaPill":tr("En la consola");
   t.rect(147,41,3,11,red);t.type(155,38,source,white,ink::small);
   lines(t,146,59,titleOf(u),ink::large,240,3,23,white);
-  box(t,147,135,min(236,Canvas::width(note)+16),20,0x501429,5);
+  box(t,147,135,min(236,Canvas::width(note)+16),20,0x493a18,5);
   t.type(154,137,note,white,ink::small,379);
   string desc=label12(s).first;
   if(desc.empty())desc=synopsis[u];
@@ -581,8 +581,8 @@ void info(string s,string note,string help){
   lines(t,147,164,desc,ink::small,237,3,14,muted);
  }else{
   t.mark(18,62,42);
-  t.type(17,109,"MANGA",white,ink::logo);
-  t.type(19+Canvas::width("MANGA",ink::logo),109,"3DS",red,ink::logo);
+  t.type(17,109,"NATHA'S",white,ink::logo);
+  t.type(17+Canvas::width("NATHA'S ",ink::logo),109,"READER",red,ink::logo);
   t.type(19,157,note,muted,ink::small);
  }
  t.rect(0,26,400,1,0x292831);strip.draw(t);
@@ -608,17 +608,18 @@ int chapterView(string parent,const List&chapters,int&pos,Network &net){
    b.label(10,40,tr("Capitulos")+"   "+to_string(start+1)+" - "+to_string(min(start+30,count))+" / "+to_string(count),muted);
    for(int i=start;i<min(start+30,count);i++){
     int x=9+i%6*51,y=56+(i-start)/6*30;box(b,x,y,46,26,i==pos?red:panel);
-    string n=num(chapters[i]).substr(0,5);b.label(x+22-Canvas::width(n)/2,y+9,n);
+    string n=num(chapters[i]).substr(0,5);b.label(x+22-Canvas::width(n)/2,y+9,n,i==pos?bg:white);
     if(binary_search(downloaded.begin(),downloaded.end(),filename(parent,chapters[i])))b.rect(x+39,y+3,4,4,0x55db99);
    }
-   box(b,9,210,302,26,red);b.label(103,219,tr("A  Leer     Y  Descargar"));present(); lastPos=pos;
+   box(b,9,210,145,26,red);b.label(48,219,tr("A  Leer"),bg);
+   box(b,165,210,146,26,red);b.label(182,219,tr("Y  Descargar"),bg);present(); lastPos=pos;
   }
   gspWaitForVBlank();hidScanInput();u32 k=hidKeysDown(),r=k|hidKeysDownRepeat();
   if(k&KEY_START){gridCancel18();stop=true;return -1;}if(k&KEY_B){gridCancel18();return -1;}if(k&KEY_X){gridCancel18();return -2;}if(k&KEY_Y){gridCancel18();return -3;}if(k&KEY_A){audit19::begin("grid");return pos;}
   if(k&KEY_TOUCH){touchPosition t;hidTouchRead(&t);int x=t.px,y=t.py;
    if(y<30&&x<40){gridCancel18();return -1;}
    if(y<30&&x>=230){gridCancel18();return -2;}
-   if(y>=210){audit19::begin("grid");return pos;}
+   if(y>=210){if(x>=160){gridCancel18();return -3;}audit19::begin("grid");return pos;}
    if(y>=56&&y<206&&x>=9&&x<315){int n=start+(y-56)/30*6+(x-9)/51;if(n==pos){audit19::begin("grid");return pos;}if(n<count)pos=n;}
   }
   pos=max(0,min(count-1,pos+!!(r&KEY_RIGHT)-!!(r&KEY_LEFT)+6*(!!(r&KEY_DOWN)-!!(r&KEY_UP))+30*(!!(r&KEY_R)-!!(r&KEY_L))));
