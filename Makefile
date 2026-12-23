@@ -85,8 +85,8 @@ GRAPHICS	:=	gfx
 endif
 GFXBUILD	:=	$(BUILD)
 
-DEFAULT_APP_TITLE	:=	LionDen
-DEFAULT_APP_DESCRIPTION	:= LionDen 0.3.0 - Manga and Anime
+DEFAULT_APP_TITLE	:=	Lion's Den
+DEFAULT_APP_DESCRIPTION	:= Lion's Den - Manga and Anime
 DEFAULT_APP_AUTHOR	:=	Natha / comadreja / Rigle
 APP_TITLE_OVERRIDE	?=
 APP_DESCRIPTION_OVERRIDE ?=
@@ -94,7 +94,7 @@ APP_AUTHOR_OVERRIDE	?=
 APP_TITLE	:=	$(if $(APP_TITLE_OVERRIDE),$(APP_TITLE_OVERRIDE),$(DEFAULT_APP_TITLE))
 APP_DESCRIPTION	:=	$(if $(APP_DESCRIPTION_OVERRIDE),$(APP_DESCRIPTION_OVERRIDE),$(DEFAULT_APP_DESCRIPTION))
 APP_AUTHOR	:=	$(if $(APP_AUTHOR_OVERRIDE),$(APP_AUTHOR_OVERRIDE),$(DEFAULT_APP_AUTHOR))
-ICON		:=	assets/release/nathas-reader.png
+ICON		:=	assets/release/lionden-icon.png
 
 DEBUG_LOGGING	?=	0
 DEBUG_OPTIMIZATION ?= -Og
@@ -144,7 +144,7 @@ endif
 CIA_RSF		:=	assets/cia/build-cia.rsf
 CIA_DEBUG_RSF	:=	assets/cia/build-cia-debug.rsf
 CIA_SAFE_DEBUG_RSF	:=	assets/cia/build-cia-safe-debug.rsf
-CIA_BANNER_IMG	:=	assets/release/nathas-home.png
+CIA_BANNER_IMG	:=	assets/release/lionden-banner.png
 CIA_BANNER_WAV	:=	assets/cia/manga-home.wav
 CIA_LOGO	:=	assets/cia/logo.bcma.lz
 CIA_TMPDIR	:=	$(BUILD)/cia

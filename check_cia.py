@@ -23,4 +23,13 @@ def verify(d):
  releases=[cap & 0xFFFF for cap in caps if (cap & 0xFE000000)==0xFC000000]
  if len(releases)!=1 or releases[0]<0x022C:raise ValueError('CIA requires kernel release 2.44 or newer for MVD linear memory')
  print('CIA verificada. Title ID',tid)
+
+def verify_smdh_title(data):
+ # English title slot: 8-byte magic/version header, then 0x200 bytes
+ # per language, with a 0x80-byte UTF-16LE short title first.
+ if len(data)<0x288 or data[:4]!=b'SMDH':raise ValueError('SMDH missing or incomplete')
+ title=data[0x208:0x288].decode('utf-16le').split('\0',1)[0]
+ if title!="Lion's Den":raise ValueError('Unexpected HOME Menu title: '+title)
+ print('SMDH verified:',title)
+
 if __name__=='__main__':verify(Path('LionDen.cia').read_bytes())

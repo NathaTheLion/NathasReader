@@ -19,6 +19,7 @@
 #include "formats/cbz/cbz_decode.h"
 #include "manga_policy.h"
 #include "manga_download_size.h"
+#include "lionden_brand.h"
 #include "shared/sd_space_query.h"
 #include "manga_covers.h"
 #include "manga_type.h"

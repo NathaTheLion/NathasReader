@@ -512,8 +512,8 @@ void cover(Canvas&c,string s,int x,int y,int w,int h,bool focus=false){
  if(focus)box(c,x-3,y-3,w+6,h+6,red);
  box(c,x,y,w,h,0x202020);
  if(p.empty()){
-  c.rect(x,y,w,h,0x191920);
-  for(int j=0;j<h;++j)c.rect(x+w-1-j*w/(h*2),y+j,1+j*w/(h*2),1,0x2a1420);
+  c.rect(x,y,w,h,panel);
+  for(int j=0;j<h;++j)c.rect(x+w-1-j*w/(h*2),y+j,1+j*w/(h*2),1,0x30271a);
   c.mark(x+6,y+8,min(w/3,20));
   string title=titleOf(u);
   if(w>44)for(int i=0;i<3&&i*7<(int)title.size();i++)
@@ -558,8 +558,8 @@ void info(string s,string note,string help,string help2=""){
  string u=owner(s);
  for(int y=27;y<211;y++){
   int x=294-y/3;
-  t.rect(x,y,126,1,0x130a11);t.rect(x+131,y,5,1,0x2a0e19);
-  if(y%5==0)for(int a=x+5;a<x+125;a+=5)t.pixel(a,y,0x501327);
+  t.rect(x,y,126,1,0x19150a);t.rect(x+131,y,5,1,0x634b18);
+  if(y%5==0)for(int a=x+5;a<x+125;a+=5)t.pixel(a,y,0x93742b);
  }
  if(!s.empty()){
   cacheRead(u);const auto&p=artFor(u);
@@ -568,7 +568,7 @@ void info(string s,string note,string help,string help2=""){
     int color=(p[a]<<16)|(p[a+1]<<8)|p[a+2];
     for(int i=0;i<2;i++)for(int j=0;j<2;j++)t.pixel(x+i,y+j,color,(390-x)/6);
   }
-  t.rect(18,40,114,162,0x9b1633);
+  t.rect(18,40,114,162,0x634b18);
   cover(t,u,13,35,114,162);
   string source=starts(u,"https")?base(u)==K?"MangaKatana":"MangaPill":tr("En la consola");
   t.rect(147,41,3,11,red);t.type(155,38,source,white,ink::small);
@@ -581,8 +581,8 @@ void info(string s,string note,string help,string help2=""){
   lines(t,147,164,desc,ink::small,237,3,14,muted);
  }else{
   t.mark(18,62,42);
-  t.type(17,109,"LION",white,ink::logo);
-  t.type(17+Canvas::width("LION ",ink::logo),109,"DEN",red,ink::logo);
+  t.type(17,109,"LION'S",white,ink::logo);
+  t.type(17+Canvas::width("LION'S ",ink::logo),109,"DEN",red,ink::logo);
   t.type(19,157,note,muted,ink::small);
  }
  t.rect(0,26,400,1,0x292831);strip.draw(t);

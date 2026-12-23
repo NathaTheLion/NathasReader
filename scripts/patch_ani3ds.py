@@ -1,6 +1,6 @@
 """Apply LionDen's integration to the fresh, pinned Ani3DS sources.
 
-Each edit must match exactly once. A changed upstream revision fails the build
+Each edit must match its expected count. A changed upstream revision fails the build
 instead of silently losing navigation or diagnostic hooks.
 Run from the extracted Ani3DS source tree.
 """
@@ -8,10 +8,10 @@ Run from the extracted Ani3DS source tree.
 from pathlib import Path
 
 
-def patch(file, before, after):
+def patch(file, before, after, count=1):
     p = Path(file)
     text = p.read_text(encoding="utf-8")
-    if text.count(before) != 1:
+    if text.count(before) != count:
         raise SystemExit(f"Unexpected Ani3DS source in {file}: {before[:80]}")
     p.write_text(text.replace(before, after), encoding="utf-8")
 
@@ -45,6 +45,96 @@ patch(gui, '        gx_text_fit(x, 3, S_SMALL, RGB(C_GOLD), notice, wx - x - 8);
         float x = 14 + gx_text_w("ani3ds", S_SMALL) + gx_text_w(section, S_SMALL) + 10;
         gx_text_fit(x, 3, S_SMALL, RGB(C_GOLD), envIsHomebrew() ? "START: exit" : "START: LionDen menu", wx - x - 8);
     }''')
+
+# Brand only the presentation layer. Keep upstream paths, engine version,
+# scraper, input targets and playback lifecycle unchanged.
+Path("src/lionden_brand.h").write_bytes(
+    (Path(__file__).resolve().parents[1] / "include/lionden_brand.h").read_bytes()
+)
+patch(gui, '#include "vp.h"', '#include "vp.h"\n#include "lionden_brand.h"')
+patch(gui, '''/* ------------------------------------------------------------ look (miruro's dark theme, "iris" accent) */
+#define C_BG     0x0b0b10
+#define C_PANEL  0x17171f
+#define C_PANEL2 0x24242f
+#define C_LINE   0x2e2e3c
+#define C_TEXT   0xf2f2f7
+#define C_SUB    0xadadbd
+#define C_DIM    0x70707f
+#define C_ACC    0x8b7cf8
+#define C_ACCD   0x4a3fa6
+#define C_GOLD   0xffc552
+#define C_ORANGE 0xf59e5b
+#define C_RED    0xf0627a''', '''/* Lion's Den: the same shared black and gold palette as Manga. */
+#define C_BG     LIONDEN_BG
+#define C_PANEL  LIONDEN_PANEL
+#define C_PANEL2 0x29251c
+#define C_LINE   0x463d2a
+#define C_TEXT   LIONDEN_TEXT
+#define C_SUB    LIONDEN_MUTED
+#define C_DIM    0x9b9586
+#define C_ACC    LIONDEN_GOLD
+#define C_ACCD   0x594619
+#define C_GOLD   LIONDEN_GOLD
+#define C_ON_ACC LIONDEN_BG
+#define C_ORANGE 0xf5ae63
+#define C_RED    0xf07c73''')
+patch(gui, '"ani3ds"', '"Lion\'s Den"', count=5)
+patch(gui, '"ani3ds " VERSION', '"Lion\'s Den / Anime"')
+patch(gui, r'"ani-cli for the New 3DS \xc2\xb7 source: miruro.cx \xc2\xb7 GPL-3.0"', '"Ani3DS " VERSION " engine / miruro.cx / GPL-3.0"')
+patch(gui, '"Update available v%s"', '"Engine update v%s"')
+patch(gui, '0x15142a', '0x302711', count=2)
+patch(gui, '0x1d1b2e', '0x30281b')
+patch(gui, '0x2a2550', '0x392e16')
+patch(gui, 'RGB(0xe0e0e8)', 'RGB(C_TEXT)', count=5)
+patch(gui, 'RGB(0xc8c8d2)', 'RGB(C_SUB)', count=4)
+patch(gui, 'gx_vgrad(0, 0, TOP_W, 22, RGBA(C_BG, 170), RGBA(C_BG, 0));', '''gx_rect(0, 0, TOP_W, 22, RGBA(C_BG, 225));
+    gx_rect(0, 21, TOP_W, 1, RGB(C_LINE));''')
+patch(gui, 'static void top_empty(const char *section, const char *l1, const char *l2)', '''/* Shared one-bit emblem, drawn in runs to keep the empty screens cheap. */
+static void lion_mark(float x, float y, float size)
+{
+    float unit = size / LIONDEN_MARK_SIZE;
+    for (unsigned j = 0; j < LIONDEN_MARK_SIZE; ++j) {
+        unsigned row = lionden_mark_rows[j];
+        for (unsigned i = 0; i < LIONDEN_MARK_SIZE;) {
+            if (!(row & (1u << i))) { ++i; continue; }
+            unsigned end = i + 1;
+            while (end < LIONDEN_MARK_SIZE && (row & (1u << end))) ++end;
+            gx_rect(x + i * unit, y + j * unit, (end - i) * unit, unit, RGB(C_ACC));
+            i = end;
+        }
+    }
+}
+
+static void top_empty(const char *section, const char *l1, const char *l2)''')
+patch(gui, '    gx_text_c(TOP_W / 2, 92, 0.9f, RGB(C_ACC), "Lion\'s Den");', '''    lion_mark(TOP_W / 2 - 24, 38, 48);
+    gx_text_c(TOP_W / 2, 92, 0.9f, RGB(C_ACC), "Lion's Den");''')
+patch(gui, 'RGB(on ? C_TEXT : C_DIM), names[i]', 'RGB(on ? C_ACC : C_SUB), names[i]')
+patch(gui, '        int on = i == g_tab;\n        gx_text_c', '''        int on = i == g_tab;
+        if (on) gx_rrect(x + 3, 3, w - 6, TAB_H - 6, 6, RGB(C_PANEL2));
+        gx_text_c''')
+patch(gui, 'RGB(focus ? C_TEXT : C_SUB), k_shelf', 'RGB(focus ? C_ACC : C_SUB), k_shelf')
+patch(gui, '"Y  Retry", RGB(C_ACC), RGB(C_TEXT)', '"Y  Retry", RGB(C_ACC), RGB(C_ON_ACC)', count=2)
+patch(gui, 'RGB(first ? C_TEXT : C_SUB), a', 'RGB(first ? C_ON_ACC : C_SUB), a')
+patch(gui, 'RGB(first ? C_SUB : C_TEXT), b', 'RGB(first ? C_SUB : C_ON_ACC), b')
+patch(gui, 'if (i == g_last_idx && !sel) gx_frame_rr', 'if (sel || i == g_last_idx) gx_frame_rr')
+patch(gui, 'sel ? RGB(C_TEXT) : e->filler', 'sel ? RGB(g_subscan && availability < 0 ? C_TEXT : C_ON_ACC) : e->filler')
+patch(gui, 'RGB(dub ? C_ORANGE : C_ACC)', 'RGB(C_ACC)')
+patch(gui, 'RGB(C_TEXT), "SUB");', 'RGB(dub ? C_SUB : C_ON_ACC), "SUB");')
+patch(gui, 'RGB(g_show.dub || dub ? C_TEXT : C_DIM), "DUB"', 'RGB(dub ? C_ON_ACC : g_show.dub ? C_SUB : C_DIM), "DUB"')
+patch(gui, 'gx_tri(22, 42, 22, 56, 33, 49, RGB(C_TEXT));', 'gx_tri(22, 42, 22, 56, 33, 49, RGB(C_ON_ACC));')
+patch(gui, 'gx_text_fit(38, 41, S_BODY, RGB(C_TEXT), t, pw - 36);', 'gx_text_fit(38, 41, S_BODY, RGB(C_ON_ACC), t, pw - 36);')
+patch(gui, 'gx_text_c(BOT_W/2,95,S_BODY,RGB(C_TEXT),"Selected episode");', 'gx_text_c(BOT_W/2,95,S_BODY,RGB(C_ON_ACC),"Selected episode");')
+patch(gui, 'gx_text_c(95, 141, S_BODY, RGB(C_TEXT), g_modal==M_DL_BULK?', 'gx_text_c(95, 141, S_BODY, RGB(C_ON_ACC), g_modal==M_DL_BULK?')
+
+# The classic interface also provides the lower-screen playback controls.
+# Console ANSI yellow is the nearest available colour to the GUI gold.
+patch(main, r'\x1b[36;1m', r'\x1b[33;1m', count=4)
+patch(main, r'\x1b[36m', r'\x1b[33m', count=3)
+patch(main, r'\x1b[30;47m', r'\x1b[30;43m', count=6)
+patch(main, r'\x1b[33;1mani3ds " VERSION "', r"\x1b[33;1mLion's Den", count=2)
+patch(main, r'\x1b[0m  - ani-cli for the New 3DS', r'\x1b[0m  - New 3DS')
+patch(main, '"ani3ds - continue watching"', '"Lion\'s Den - continue watching"')
+patch(main, '"ani3ds starting...', '"Lion\'s Den Anime starting...')
 
 # Persistent crash breadcrumbs are deliberately limited to main-thread
 # transitions; don't log stream URLs, credentials or per-frame activity.

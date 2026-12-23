@@ -1,7 +1,7 @@
 import struct
 import unittest
 
-from check_cia import verify
+from check_cia import verify, verify_smdh_title
 
 
 def cia_fixture(include_mvd, kernel_version=0x022C):
@@ -44,6 +44,23 @@ class CiaDependencyTest(unittest.TestCase):
 
     def test_newer_kernel(self):
         verify(cia_fixture(True, 0x022D))
+
+
+class BrandingTest(unittest.TestCase):
+    def test_title(self):
+        data = bytearray(0x36C0)
+        data[:4] = b'SMDH'
+        name = "Lion's Den".encode('utf-16le')
+        data[0x208:0x208 + len(name)] = name
+        verify_smdh_title(data)
+
+    def test_old_title_rejected(self):
+        data = bytearray(0x36C0)
+        data[:4] = b'SMDH'
+        name = "Natha's Reader".encode('utf-16le')
+        data[0x208:0x208 + len(name)] = name
+        with self.assertRaisesRegex(ValueError, 'Unexpected HOME Menu title'):
+            verify_smdh_title(data)
 
 
 if __name__ == "__main__":

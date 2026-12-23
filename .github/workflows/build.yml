@@ -42,6 +42,7 @@ jobs:
       - name: Validate and package
         run: |
           python3 check_cia.py
+          python3 -c "from pathlib import Path; from check_cia import verify_smdh_title; verify_smdh_title(Path('LionDen.smdh').read_bytes()); verify_smdh_title(Path('build/cia/icon.icn').read_bytes())"
           python3 -c "from pathlib import Path; assert Path('LionDen.3dsx').read_bytes()[:4] == b'3DSX'"
           mkdir -p release/3ds/LionDen
           cp LionDen.3dsx release/3ds/LionDen/
