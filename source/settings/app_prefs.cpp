@@ -33,6 +33,7 @@
 #include "shared/color_utils.h"
 #include "shared/debug_log.h"
 #include "shared/orientation_utils.h"
+#include "lionden_navigation.h"
 #include "parse.h"
 #include "shared/path_constants.h"
 #include "settings/prefs.h"
@@ -375,6 +376,7 @@ void SettingsController::GoToPrefsPage(int page, bool select_last) {
 void SettingsController::ShowSettingsView(bool from_book) {
   app_.ApplyRenderOrientation(app_.portrait_orientation);
   prefs_general_page_ = 0;
+  direct_page_jump_ = false;
   go_to_page_dialog_.Close();
   app_.SetBookSettingsContext(from_book);
   app_.SetPrefsLayoutNoticePending(
@@ -394,6 +396,15 @@ void SettingsController::ShowSettingsView(bool from_book) {
   app_.buttonprefs.Label(from_book ? "back" : "library");
   app_.ts->SetScreen(app_.ts->screenright);
   app_.MarkPrefsDirty();
+}
+
+void SettingsController::ShowGoToPageView() {
+  ShowSettingsView(true);
+  Book *book = app_.GetCurrentBook();
+  if (CurrentBookCanGoToPage(book, true) && book->GetPageCount() > 1) {
+    direct_page_jump_ = true;
+    go_to_page_dialog_.Open();
+  }
 }
 
 void SettingsController::ToggleCurrentBookMobiLineWrapFix() {
@@ -612,6 +623,11 @@ void SettingsController::PrefsHandleEvent(const FrameInput &input) {
     }
     if (keys & (KEY_B | KEY_SELECT | KEY_START | KEY_Y)) {
       go_to_page_dialog_.Close();
+      if (direct_page_jump_) {
+        direct_page_jump_ = false;
+        app_.ReturnFromPrefs();
+        return;
+      }
       if (app_.IsPrefsDirty())
         PrefsDraw();
       return;
@@ -627,6 +643,11 @@ void SettingsController::PrefsHandleEvent(const FrameInput &input) {
     }
     if ((keys & KEY_TOUCH) || (held & KEY_TOUCH))
       go_to_page_dialog_.HandleTouch(input, (keys & KEY_TOUCH) != 0);
+    if (direct_page_jump_ && !go_to_page_dialog_.IsOpen()) {
+      direct_page_jump_ = false;
+      if (app_.GetMode() == AppMode::Prefs) app_.ReturnFromPrefs();
+      return;
+    }
     if (prefs_input_utils::ShouldRedrawPrefsAfterOverlayInput(
             app_.IsPrefsDirty(), app_.GetMode() == AppMode::Prefs))
       PrefsDraw();
@@ -933,9 +954,11 @@ void SettingsController::PrefsDecreaseParaspacing() {
 }
 
 void SettingsController::PrefsFlipOrientation() {
-  const u8 next_orientation = app_.landscape
-                                  ? app_.portrait_orientation
-                                  : orientation_utils::ORIENT_LANDSCAPE;
+  const u8 next_orientation = !app_.landscape
+                                  ? orientation_utils::ORIENT_LANDSCAPE
+                                  : lionden::BooksMode() && !orientation_utils::IsTopOnly(app_.reader_layout.orientation)
+                                      ? orientation_utils::ORIENT_LANDSCAPE_TOP_ONLY
+                                      : app_.portrait_orientation;
   app_.SetOrientation(next_orientation);
   app_.MarkBookLayoutDirty();
   PrefsRefreshButton(PREFS_BUTTON_ORIENTATION);
@@ -1019,8 +1042,10 @@ void SettingsController::PrefsRefreshButton(int index) {
             book ? book->GetStyleParagraphSpacingOverride() : -1)));
     break;
   case PREFS_BUTTON_ORIENTATION:
+    if (lionden::BooksMode()) button.SetLabel1(std::string("reading layout"));
     button.SetLabel2(
-        app_.landscape ? std::string("Horizontal")
+        orientation_utils::IsTopOnly(app_.reader_layout.orientation) ? std::string("Top screen only") :
+        app_.landscape ? std::string("Horizontal (dual)")
                        : std::string("Vertical"));
     break;
   case PREFS_BUTTON_CONTROL_SCHEME:
@@ -1031,7 +1056,7 @@ void SettingsController::PrefsRefreshButton(int index) {
     const int scheme = SelectedControlScheme(app_.prefs.get(), landscape_scheme);
     button.SetLabel1(std::string(landscape_scheme ? "controls (horizontal)"
                                                   : "controls (vertical)"));
-    button.SetLabel2(std::string(kSchemeLabels[scheme]));
+    button.SetLabel2(std::string(lionden::BooksMode() ? "Lion's Den" : kSchemeLabels[scheme]));
     break;
   }
   case PREFS_BUTTON_HANDEDNESS:
@@ -1471,6 +1496,10 @@ void SettingsController::PrefsHandlePress() {
 
   if (selected_button == PREFS_BUTTON_CONTROL_SCHEME ||
       selected_button == PREFS_ACTION_CONTROL_SCHEME_LANDSCAPE) {
+    if (lionden::BooksMode()) {
+      app_.PrintStatus("Left/Right: pages | B: back | SELECT: settings");
+      return;
+    }
     uint8_t &slot_value =
         selected_button == PREFS_ACTION_CONTROL_SCHEME_LANDSCAPE
             ? app_.prefs->control_scheme_landscape

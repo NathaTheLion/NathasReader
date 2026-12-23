@@ -423,7 +423,7 @@ void App::SetOrientation(u8 new_orientation)
                                ? orientation_utils::ORIENT_TURNED_RIGHT
                                : orientation_utils::ORIENT_TURNED_LEFT;
   }
-  reader_layout.orientation = landscape ? orientation_utils::ORIENT_LANDSCAPE
+  reader_layout.orientation = landscape ? new_orientation
                           : portrait_orientation;
   const bool reading_view = nav_.mode == AppMode::Book;
   ApplyRenderOrientation(reading_view ? reader_layout.orientation : portrait_orientation);

@@ -205,8 +205,16 @@ void StatusController::UpdateStatus()
     const status_layout_utils::LandscapeBookStatusHudLayout hud_layout =
         status_layout_utils::ComputeLandscapeBookStatusHudLayout(
             screen_width, screen_height, app_.ts->GetHeight());
-    app_.ts->ClearRect(0, (u16)hud_layout.clear_top, (u16)screen_width,
-                       (u16)hud_layout.clear_bottom);
+    const bool top_only = mode == AppMode::Book &&
+        orientation_utils::IsTopOnly(app_.ts->GetOrientation());
+    if (top_only) {
+      app_.ts->FillRect(0, (u16)hud_layout.clear_top, (u16)screen_width,
+                        (u16)hud_layout.clear_bottom, 0x0841);
+      app_.ts->SetTextColorOverride(0xe5a6);
+    } else {
+      app_.ts->ClearRect(0, (u16)hud_layout.clear_top, (u16)screen_width,
+                         (u16)hud_layout.clear_bottom);
+    }
     app_.ts->SetPen(hud_layout.left_margin, hud_layout.text_y);
     app_.ts->PrintString(tmsg);
 
@@ -244,7 +252,7 @@ void StatusController::UpdateStatus()
     const int bar_start = hud_layout.left_margin + clock_width + 8;
     const int bar_end = page_x - 8;
     if (snapshot.has_progress && bar_end > bar_start + 8) {
-      const u16 fg_color = app_.ts->GetFgColor();
+      const u16 fg_color = top_only ? 0xe5a6 : app_.ts->GetFgColor();
       app_.ts->DrawRect(bar_start, hud_layout.progress_bar_y, bar_end,
                         hud_layout.progress_bar_y +
                             hud_layout.progress_bar_height,
@@ -260,6 +268,7 @@ void StatusController::UpdateStatus()
                           fg_color);
       }
     }
+    if (top_only) app_.ts->ClearTextColorOverride();
     app_.ts->margin.bottom = saved_bottom_margin;
   }
   else if (mode == AppMode::Book &&

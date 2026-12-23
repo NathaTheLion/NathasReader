@@ -20,6 +20,7 @@ inline bool Slug(const string &s){
  return true;
 }
 inline string Trusted(string url){
+ if(m3::starts(url,"//novelfull.com/")||m3::starts(url,"//www.novelfull.com/"))url="https:"+url;
  for(const string &host:{"http://novelfull.com","https://www.novelfull.com","http://www.novelfull.com"})
   if(m3::starts(url,host+"/")){url=kHost+url.substr(host.size());break;}
  if(m3::starts(url,"/")&&!m3::starts(url,"//"))url=kHost+url;
@@ -235,11 +236,33 @@ inline void ReadAnchors(const string &html,Entries &out,const string &series){
 }
 inline Entries Catalog(const string &html){
  Entries out;if(html.empty()||html.size()>kMaxHtml)return out;
- size_t pos=0;Token t;
- while(Next(html,pos,t)&&out.size()<250){
-  if(!t.tag||t.close||(t.name!="h3"&&t.name!="h2")||!HasClass(t.raw,"novel-title"))continue;
-  Region r;if(!Inner(html,t,pos,r))break;
-  ReadAnchors(html.substr(r.begin,r.end-r.begin),out,"");
+ // Prefer the main catalog container; exclude the hot-novels sidebar when
+ // the server returns a dedicated list page.
+ string scoped;bool hasScope=false;size_t pos=0;Token t;
+ while(Next(html,pos,t)){
+  if(!t.tag||t.close||m3::attr(t.raw,"id")!="list-page")continue;
+  hasScope=true;
+  Region range;if(Inner(html,t,pos,range))scoped=html.substr(range.begin,range.end-range.begin);
+  else return out;
+  break;
+ }
+ const string &page=hasScope?scoped:html;
+ pos=0;
+ while(Next(page,pos,t)&&out.size()<250){
+  if(!t.tag||t.close||(t.name!="h3"&&t.name!="h2"&&t.name!="h4")||
+     !(HasClass(t.raw,"novel-title")||HasClass(t.raw,"truyen-title")||HasClass(t.raw,"book-title")))continue;
+  Region r;if(!Inner(page,t,pos,r))break;
+  ReadAnchors(page.substr(r.begin,r.end-r.begin),out,"");
+ }
+ // If the site changes title classes, accept plain title headings only in a
+ // recognized list container, not arbitrary links from a denial/error page.
+ if(out.empty()&&!scoped.empty()){
+  pos=0;
+  while(Next(page,pos,t)&&out.size()<250){
+   if(!t.tag||t.close||(t.name!="h2"&&t.name!="h3"&&t.name!="h4"))continue;
+   Region r;if(!Inner(page,t,pos,r))break;
+   ReadAnchors(page.substr(r.begin,r.end-r.begin),out,"");
+  }
  }
  return out;
 }

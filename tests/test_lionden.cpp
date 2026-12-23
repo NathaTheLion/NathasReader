@@ -5,6 +5,13 @@
 #include <vector>
 #include <limits>
 #include "lionden_panel_math.h"
+#include "reader/reader_controls.h"
+#include "shared/text_screen_geometry.h"
+struct TestNovelKeys {
+ unsigned a=1u<<0,b=1u<<1,x=1u<<2,y=1u<<3,l=1u<<4,r=1u<<5,zl=1u<<6,zr=1u<<7;
+ unsigned dup=1u<<8,ddown=1u<<9,dleft=1u<<10,dright=1u<<11;
+ unsigned up=1u<<12,down=1u<<13,left=1u<<14,right=1u<<15,start=1u<<16,select=1u<<17;
+};
 namespace m3 {
 using namespace std;
 namespace ink {const int large=1;}
@@ -37,6 +44,24 @@ void hidTouchRead(touchPosition *t){*t=tap;}
 #include "lionden_menu.inc"
 int main(){
  using namespace lionden;
+ // Single-screen reading is a different pagination layout, while geometry
+ // remains native landscape and the older dual-page layout is unchanged.
+ using namespace orientation_utils;
+ assert(IsLandscape(ORIENT_LANDSCAPE_TOP_ONLY));
+ assert(FirstScreenIsLeft(ORIENT_LANDSCAPE_TOP_ONLY));
+ assert(EndsPage(ORIENT_LANDSCAPE_TOP_ONLY,0));
+ assert(!EndsPage(ORIENT_LANDSCAPE,0)&&EndsPage(ORIENT_LANDSCAPE,1));
+ assert(!EndsPage(ORIENT_TURNED_LEFT,0)&&EndsPage(ORIENT_TURNED_LEFT,1));
+ auto top=text_screen_geometry::ResolveReadingScreenGeometry(ORIENT_LANDSCAPE_TOP_ONLY,0);
+ assert(top.width==400&&top.height==240);
+ TestNovelKeys key;
+ auto controls=BuildLionDenNovelControls(key);
+ assert(controls.page_next==(key.dright|key.right));
+ assert(controls.page_prev==(key.dleft|key.left));
+ assert(controls.back_to_library==(key.b|key.start));
+ assert(!(controls.page_prev&controls.back_to_library));
+ assert(controls.zoom_in==key.r&&controls.zoom_out==key.l);
+ assert(controls.fixed_page_prev==key.dleft&&controls.fixed_page_next==key.dright);
  assert(RelaunchMode(MakeRelaunchIntent(0),true,false)==0);
  assert(RelaunchMode(MakeRelaunchIntent(1),true,true)==1);
  assert(RelaunchMode(MakeRelaunchIntent(1),true,false)==-1);

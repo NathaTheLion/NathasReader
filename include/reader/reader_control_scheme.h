@@ -283,6 +283,22 @@ inline ReaderControls BuildLandscapeControls(const KeyMap &key)
   return BuildReaderControls(CONTROL_SCHEME_DEFAULT, true, key);
 }
 
+// Lion's Den uses the same physical page/back buttons in every reader.
+// Retain the native link focus, bookmark and color shortcuts where possible.
+template <typename KeyMap>
+inline ReaderControls BuildLionDenNovelControls(const KeyMap &key)
+{
+  ReaderControls c = BuildLandscapeControls(key);
+  c.page_next = key.dright | key.right;
+  c.page_prev = key.dleft | key.left;
+  c.back_to_library = key.b | key.start;
+  c.zoom_in = key.r;
+  c.zoom_out = key.l;
+  c.fixed_shoulder_next = c.fixed_shoulder_prev = 0;
+  c.fixed_chapter_next = c.fixed_chapter_prev = 0;
+  return c;
+}
+
 // Conflict check over resolved masks. Actions that can fire in the same input
 // context must not share a key:
 //   Reading:   page turns, bookmark jumps, focus_hold, color cycle, back, settings

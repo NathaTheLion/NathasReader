@@ -26,6 +26,7 @@
 #include "shared/orientation_utils.h"
 #include "ui/text.h"
 #include "ui/ui_button_skin.h"
+#include "lionden_navigation.h"
 
 namespace {
 
@@ -487,7 +488,20 @@ bool HandleInBook(App &app, Book *book, Text *ts, Prefs * /*prefs*/,
     const bool repeat_next = repeat_action == reader::PAGE_REPEAT_NEXT;
     const bool repeat_prev = repeat_action == reader::PAGE_REPEAT_PREVIOUS;
 
-    if ((keys & ctrl.page_next) || repeat_next) {
+    if (lionden::BooksMode() && (keys & ctrl.back_to_library)) {
+      app.ResetPageRepeat();
+      app.ShowLibraryView();
+    } else if (lionden::BooksMode() && (keys & KEY_A)) {
+      app.ResetPageRepeat();
+      app.ShowGoToPageView();
+    } else if (lionden::BooksMode() && (keys & (KEY_L | KEY_R))) {
+      // Font changes require reflow. Preview the adjustment in settings;
+      // B returns and applies it in one re-layout, avoiding repeated parses.
+      app.ResetPageRepeat();
+      app.ShowSettingsView(true);
+      if (keys & KEY_R) app.PrefsIncreasePixelSize();
+      else app.PrefsDecreasePixelSize();
+    } else if ((keys & ctrl.page_next) || repeat_next) {
       if (!book_nav::AdvancePage(book, ts, pagecurrent, pagecount, &status_dirty))
         app.ResetPageRepeat();
     } else if ((keys & ctrl.page_prev) || repeat_prev) {
@@ -515,7 +529,20 @@ bool HandleInBook(App &app, Book *book, Text *ts, Prefs * /*prefs*/,
     } else if (keys & KEY_TOUCH) {
       app.ResetPageRepeat();
       touchPosition mapped = app.MapTouch(input);
-      if (TryTouchTarget(book, ts, (int)mapped.px, (int)mapped.py, false)) {
+      if (orientation_utils::IsTopOnly(book->GetOrientation())) {
+        // Bottom controls: two navigation buttons, page picker and settings.
+        const int x = mapped.px, y = mapped.py;
+        if (y >= 30 && y < 91) {
+          if (x >= 12 && x < 154) {
+            if (book_nav::TurnPage(book, ts, pagecurrent, *pagecount, -1)) status_dirty = true;
+          } else if (x >= 166 && x < 308) {
+            book_nav::AdvancePage(book, ts, pagecurrent, pagecount, &status_dirty);
+          }
+        } else if (y >= 102 && y < 157) {
+          if (x >= 12 && x < 154) app.ShowGoToPageView();
+          else if (x >= 166 && x < 308) app.ShowSettingsView(true);
+        }
+      } else if (TryTouchTarget(book, ts, (int)mapped.px, (int)mapped.py, false)) {
         status_dirty = true;
       } else {
         const bool forward_zone =

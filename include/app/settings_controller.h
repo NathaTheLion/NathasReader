@@ -11,6 +11,7 @@ public:
   explicit SettingsController(App &app);
 
   void ShowSettingsView(bool from_book);
+  void ShowGoToPageView();
   void ToggleCurrentBookMobiLineWrapFix();
   unsigned char PrefsVisibleButtonCount() const;
   void PrefsInit();
@@ -31,6 +32,7 @@ public:
 private:
   App &app_;
   GoToPageDialog go_to_page_dialog_;
+  bool direct_page_jump_ = false;
   int prefs_general_page_;
   Button button_prefs_page_nav_;
   Button button_prefs_page_next_; // global options page 2 -> 3

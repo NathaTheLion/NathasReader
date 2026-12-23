@@ -6,6 +6,7 @@
 #include "formats/common/book_error.h"
 #include "formats/common/plain_text_stream.h"
 #include "shared/text_render_layout_utils.h"
+#include "shared/orientation_utils.h"
 #include "parse.h"
 
 #include <algorithm>
@@ -187,7 +188,7 @@ static void PlainAdvanceScreen(parsedata_t *p) {
     return;
 
   Text *ts = p->ts;
-  if (p->screen == 1) {
+  if (orientation_utils::EndsPage(p->book->GetOrientation(), p->screen)) {
     Page *page = p->book->AppendPage();
     page->SetBuffer(p->buf, p->buflen);
     page->SetSearchEvents(p->search_events);

@@ -33,7 +33,7 @@ static bool fetchNovel(Network &net,const string &url,string &html,const string 
  if(lionden_novels::Trusted(url).empty())return false;
  display("NovelFull",{},0,"B  Cancel",detail);
  if(!net.get(url,html,"",&finalUrl)||lionden_novels::Trusted(finalUrl).empty()||html.size()>lionden_novels::kMaxHtml){
-  if(!cancel&&!stop)notice("NovelFull unavailable or returned an unsupported page. Try again later.");
+   if(!cancel&&!stop)notice("NovelFull unavailable (HTTP "+to_string(net.lastStatus)+", network "+to_string((int)net.lastResult)+"). Try again later.");
   return false;
  }
  return true;
@@ -142,14 +142,15 @@ static string browseNovels(Network &net,bool popular){
  string q;
  if(!popular){q=novelQuery();if(q.empty())return "";}
  const string route=popular?"/most-popular":"/search";
- const string base=kHost+route+(popular?"?":"?keyword="+lionden_books::EncodeQuery(q)+"&");
+ const string base=kHost+route+(popular?"":"?keyword="+lionden_books::EncodeQuery(q));
  int page=1;
  while(!stop&&aptMainLoop()){
   cancel=false;
   string html;
-  if(!fetchNovel(net,base+"page="+to_string(page),html,popular?"Popular novels":q))return "";
+   const string url=base+(page==1?"":(popular?"?":"&")+string("page=")+to_string(page));
+   if(!fetchNovel(net,url,html,popular?"Popular novels":q))return "";
   Entries entries=Catalog(html);
-  if(entries.empty()){notice("No novels found.");return "";}
+   if(entries.empty()){notice("No novel titles returned (HTTP 200, "+to_string(html.size())+" bytes). Try a different title or Popular novels.");return "";}
   int maxPage=LastPage(html,route,page);
   List labels;for(const Entry &e:entries)labels.push_back(e.title);
   const int count=(int)labels.size();

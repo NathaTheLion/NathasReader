@@ -44,6 +44,7 @@
 #include "reader/fixed_layout_reader_input.h"
 #include "reader/reader_controls.h"
 #include "reader/reflow_reader_input.h"
+#include "lionden_navigation.h"
 #include "ui/button.h"
 #include "shared/debug_log.h"
 #include "book/layout_reflow.h"
@@ -698,8 +699,9 @@ void ReaderController::HandleEventInBook(const FrameInput &input)
 
   const bool landscape =
       orientation_utils::IsLandscape(bookcurrent_->GetOrientation());
-  const ReaderControls ctrl = BuildReaderControls(
-      SelectedControlScheme(app_.prefs.get(), landscape), landscape, app_.key);
+  const ReaderControls ctrl = lionden::BooksMode()
+      ? BuildLionDenNovelControls(app_.key)
+      : BuildReaderControls(SelectedControlScheme(app_.prefs.get(), landscape), landscape, app_.key);
 #ifdef DSLIBRIS_DEBUG
   {
     static bool scheme_checked = false;

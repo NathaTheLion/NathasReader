@@ -6,6 +6,7 @@ int main(){
  assert(SeriesId("https://www.novelfull.com/sample.html")=="sample");
  assert(SeriesId("https://novelfull.com.evil/sample.html").empty());
  assert(SeriesId("//evil.example/sample.html").empty());
+ assert(SeriesId("//www.novelfull.com/sample.html")=="sample");
  assert(SeriesId("/example/another.html").empty());
  assert(SeriesId("/../sample.html").empty());
  assert(ChapterId("/example-novel/chapter-1.html","example-novel")=="chapter-1");
@@ -29,6 +30,10 @@ int main(){
  assert(catalog.size()==2&&catalog[0].id=="example-novel");
  assert(catalog[0].title=="Test & Novel");
  assert(catalog[1].title=="Second \xe2\x80\x94 Novel");
+ auto scoped=Catalog("<div id='list-page'><h3><a href='//novelfull.com/real.html'>Real title</a></h3></div><h3 class='novel-title'><a href='/sidebar.html'>Sidebar</a></h3>");
+ assert(scoped.size()==1&&scoped[0].id=="real");
+ assert(Catalog("<div id='list-page'></div><h3 class='novel-title'><a href='/sidebar.html'>Sidebar</a></h3>").empty());
+ assert(Catalog("<h3 class='truyen-title'><a href='/real.html'>Real</a></h3>").size()==1);
  const string list=R"(
  <div class="latest"><a href="/example-novel/chapter-99.html">Latest</a></div>
  <div id="list-chapter"><ul class="list-chapter">

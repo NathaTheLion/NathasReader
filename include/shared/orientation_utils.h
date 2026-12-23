@@ -12,6 +12,7 @@ enum Orientation : unsigned char {
   ORIENT_TURNED_LEFT = 0,
   ORIENT_TURNED_RIGHT = 1,
   ORIENT_LANDSCAPE = 2,
+  ORIENT_LANDSCAPE_TOP_ONLY = 3,
 };
 
 inline bool IsTurnedRight(unsigned char orientation) {
@@ -19,7 +20,16 @@ inline bool IsTurnedRight(unsigned char orientation) {
 }
 
 inline bool IsLandscape(unsigned char orientation) {
-  return orientation == ORIENT_LANDSCAPE;
+  return orientation == ORIENT_LANDSCAPE || orientation == ORIENT_LANDSCAPE_TOP_ONLY;
+}
+
+inline bool IsTopOnly(unsigned char orientation) {
+  return orientation == ORIENT_LANDSCAPE_TOP_ONLY;
+}
+
+// Every full reading screen ends a page in the single-screen layout.
+inline bool EndsPage(unsigned char orientation, int reading_screen) {
+  return IsTopOnly(orientation) || reading_screen == 1;
 }
 
 // Reading order: which physical screen shows reading screen 0. True for

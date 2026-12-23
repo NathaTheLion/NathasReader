@@ -11,6 +11,7 @@
 
 #include <math.h>
 #include "manga_online.h"
+#include "lionden_navigation.h"
 #include <algorithm>
 #include <3ds.h>
 
@@ -112,7 +113,7 @@ bool HandleInBook(App &app, Book *book, Text *ts, const FrameInput &input,
   const uint32_t held = input.keys_held;
   ReaderControls ctrl=base_ctrl;
   const bool manga=book->IsCbz();
-  if(manga){
+  if(manga||lionden::BooksMode()){
     // One pair of page keys. Shoulders are dedicated to zoom, so a press
     // can never accidentally open the next chapter at a page boundary.
     ctrl.fixed_shoulder_next=ctrl.fixed_shoulder_prev=0;

@@ -334,7 +334,7 @@ bool TextRenderer::PrintNewLine() {
   int y = pen.y + height + parent->linespacing;
   if (!text_render_layout_utils::CurrentLineFitsScreen(
           y, height, parent->linespacing, maxHeight, parent->margin.bottom)) {
-    if (style == TEXT_STYLE_BROWSER)
+    if (style == TEXT_STYLE_BROWSER || orientation_utils::IsTopOnly(orientation_))
       return false;
     if (parent->screen == parent->screenleft) {
       parent->screen = parent->screenright;

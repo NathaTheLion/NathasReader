@@ -11,6 +11,7 @@
 #include "formats/common/page_text_extract_utils.h"
 #include "shared/text_token_constants.h"
 #include "shared/app_flow_utils.h"
+#include "shared/orientation_utils.h"
 #include "ui/text.h"
 #include "book_inline_image_stub_test_api.h"
 
@@ -179,6 +180,36 @@ int FirstInkFreePage(Book *book, int from) {
     if (v[0] == 0 && v[1] == 0) return i;
   }
   return -1;
+}
+
+void TestTopOnlyEpubPagination() {
+  TestCtx tc;
+  const unsigned char orientation = orientation_utils::ORIENT_LANDSCAPE_TOP_ONLY;
+  tc.ctx.orientation = &orientation;
+  tc.text.landscape = true;
+  Book book(tc.ctx);
+  book.SetFolderName(TEST_FIXTURES_DIR "/books");
+  book.SetFileName("chapter-breaks.epub");
+  book.format = FORMAT_EPUB;
+  ExpectFalse("single screen EPUB opens", EpubOpen(&book) != 0);
+  ExpectGt("single screen EPUB retains chapters", book.GetPageCount(), 2);
+  int chapter_starts = 0;
+  for (int i = 0; i < book.GetPageCount(); ++i) {
+    Page *page = book.GetPage(i);
+    int visible[2];
+    CountVisibleByScreen(page, visible);
+    ExpectTrue("single screen has no lower reading content", visible[1] == 0);
+    std::string ascii;
+    for (int j = 0; j < page->GetLength(); ++j) {
+      const u32 c = page->GetBuffer()[j];
+      ExpectTrue("single screen has no screen-break token", c != TEXT_SCREEN_BREAK);
+      if (c >= 32 && c < 127) ascii += static_cast<char>(c);
+      j += TokenPayloadWords(c);
+    }
+    if (ascii.find("Chapter") != std::string::npos) ++chapter_starts;
+  }
+  ExpectTrue("single screen retains three chapter headings", chapter_starts == 3);
+  book.Close();
 }
 
 void TestRealEpubOpenFromEnv() {
@@ -1595,6 +1626,7 @@ int main() {
   TestDeferredTocProxyTargets();
   TestRealEpubOpenFromEnv();
   TestRedundantForcedBreaksLeaveNoBlankPage();
+  TestTopOnlyEpubPagination();
   TestCoverPageIsNotFollowedByBlankPage();
   TestUnclosedChapterTailLeavesNoBlankPage();
   TestPlateAfterShortDocumentTakesFreeScreen();

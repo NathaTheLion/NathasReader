@@ -83,6 +83,8 @@ struct Text {
   }
   void DrawRect(int, int, int, int, u16) {}
   void FillRect(int, int, int, int, u16) {}
+  void SetTextColorOverride(u16) {}
+  void ClearTextColorOverride() {}
 };
 
 struct Prefs { bool show_time_remaining = false, time24h = true; };

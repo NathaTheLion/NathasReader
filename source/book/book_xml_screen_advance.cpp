@@ -205,7 +205,7 @@ void AdvanceParsedPageOnOverflow(parsedata_t *p, int lineheight) {
     return;
 
   p->perf_page_overflows++;
-  if (p->screen == 1) {
+  if (orientation_utils::EndsPage(p->book->GetOrientation(), p->screen)) {
     FlushSpreadCarry(p);
     Page *page = p->book->AppendPage();
     page->SetBuffer(p->buf, p->buflen);
@@ -241,7 +241,7 @@ void AdvanceParsedScreen(parsedata_t *p) {
 
   Text *ts = p->ts;
 
-  if (p->screen == 1) {
+  if (orientation_utils::EndsPage(p->book->GetOrientation(), p->screen)) {
     FlushSpreadCarry(p);
     Page *page = p->book->AppendPage();
     page->SetBuffer(p->buf, p->buflen);
@@ -313,6 +313,8 @@ void RegisterAnchor(parsedata_t *p, const char *anchor_id) {
 
 bool HoldPageForSpreadBreak(parsedata_t *p, bool barrier) {
   if (!p || !p->ts || !p->book || !p->spread_carry)
+    return false;
+  if (orientation_utils::IsTopOnly(p->book->GetOrientation()))
     return false;
   // Either the first screen has content, or a plate filled it and the second
   // screen is still untouched.
@@ -390,7 +392,7 @@ void ForcePageBreak(parsedata_t *p) {
   // markers restored after a page flush. A break here would emit a blank page.
   if (p->buflen == 0 || (p->screen == 0 && IsCurrentReadingScreenVisuallyEmpty(p)))
     return;
-  if (p->screen == 0) {
+  if (p->screen == 0 && !orientation_utils::IsTopOnly(p->book->GetOrientation())) {
     // Emit a marker so page.cpp knows to switch to screen=1 at this position.
     parse_append_page_byte(p, TEXT_SCREEN_BREAK);
   }

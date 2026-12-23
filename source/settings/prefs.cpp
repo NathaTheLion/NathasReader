@@ -110,6 +110,7 @@ void start(void *data, const XML_Char *name, const XML_Char **attr) {
   } else if (!strcmp(name, "screen")) {
     int portrait_orientation = app->portrait_orientation;
     bool landscape = app->landscape;
+    bool top_only = false;
     for (i = 0; attr[i]; i += 2) {
       if (!strcmp(attr[i], "brightness")) {
         // Ignored on 3DS (brightness is system-managed).
@@ -124,11 +125,13 @@ void start(void *data, const XML_Char *name, const XML_Char **attr) {
                                    : orientation_utils::ORIENT_TURNED_LEFT;
       } else if (!strcmp(attr[i], "landscape")) {
         landscape = atoi(attr[i + 1]) != 0;
+      } else if (!strcmp(attr[i], "topOnly")) {
+        top_only = atoi(attr[i + 1]) != 0;
       }
     }
     app->portrait_orientation = (u8)portrait_orientation;
     app->landscape = landscape;
-    app->reader_layout.orientation = landscape ? orientation_utils::ORIENT_LANDSCAPE
+    app->reader_layout.orientation = landscape ? (top_only ? orientation_utils::ORIENT_LANDSCAPE_TOP_ONLY : orientation_utils::ORIENT_LANDSCAPE)
                                  : app->portrait_orientation;
   } else if (!strcmp(name, "paragraph")) {
     const settings::ParagraphPreferences current = {
@@ -767,12 +770,13 @@ int Prefs::Write() {
           (int)screens_off_min,
           XmlEscapeAttr(last_seen_version.c_str()).c_str());
   Appendf(&out,
-          "\t<screen colorMode=\"%d\" flip=\"%d\" landscape=\"%d\" />\n",
+          "\t<screen colorMode=\"%d\" flip=\"%d\" landscape=\"%d\" topOnly=\"%d\" />\n",
           ts ? ts->GetColorMode() : 0,
           app && orientation_utils::IsTurnedRight(app->portrait_orientation)
               ? 1
               : 0,
-          app && app->landscape ? 1 : 0);
+          app && app->landscape ? 1 : 0,
+          app && orientation_utils::IsTopOnly(app->reader_layout.orientation) ? 1 : 0);
   Appendf(&out,
           "\t<margin top=\"%d\" left=\"%d\" bottom=\"%d\" right=\"%d\" />\n",
           ts ? ts->margin.top : 0, ts ? ts->margin.left : 0,

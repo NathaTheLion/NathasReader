@@ -547,6 +547,8 @@ void Page::DrawState::TraceFooter() {
 
 bool Page::DrawState::AdvanceToNextScreen() {
   FlushRenderLine("advance-screen-before");
+  if (orientation_utils::IsTopOnly(orientation))
+    return false;
   if (ts->GetScreen() == first_screen) {
 #ifdef OFFSCREEN
     ts->SetScreen(second_screen);
@@ -841,6 +843,11 @@ bool Page::DrawState::DrawNewLine() {
   // buffer, including a heading that still fits on the current line.
   if (!ts->linebegan)
     return true;
+
+  // The parser already ended this single-screen page at its own boundary.
+  // Never send a trailing line (or text after it) to the lower controls.
+  if (orientation_utils::IsTopOnly(orientation))
+    return ts->PrintNewLine();
 
   const text_render_layout_utils::ReadingScreenMetrics metrics =
       CurrentReadingMetrics();
@@ -1398,6 +1405,42 @@ void Page::Draw(Text *ts, const Highlight *highlight, int position_override) {
   ts->SetClipToContentEnabled(draw.saved_clip_to_content);
   ts->SetPixelSize(draw.saved_pixel_size);
   ts->margin.bottom = draw.savedBottomMargin;
+  if (orientation_utils::IsTopOnly(draw.orientation)) {
+    // Keep the entire top viewport for the book. The lower display is a
+    // dedicated touch control surface; the status controller draws its footer.
+    u16 *old_screen = ts->GetScreen();
+    const int old_style = ts->GetStyle();
+    const bool old_bold = ts->bold, old_italic = ts->italic;
+    const int old_bottom = ts->margin.bottom;
+    ts->SetScreen(ts->screenright);
+    ts->SetStyle(TEXT_STYLE_BROWSER);
+    ts->bold = ts->italic = false;
+    ts->margin.bottom = 0;
+    const u16 gold = 0xe5a6, background = 0x0841, button = 0x18c3;
+    ts->FillRect(0, 0, 320, 240, background);
+    ts->SetTextColorOverride(gold);
+    ts->SetPen(12, 21);
+    ts->PrintString("Lion's Den  /  Reader");
+    const auto control = [&](u16 x, u16 y, u16 w, u16 h, const char *label) {
+      ts->FillRect(x, y, x + w, y + h, button);
+      ts->DrawRect(x, y, x + w, y + h, gold);
+      ts->SetPen(x + 10, y + h / 2 + ts->GetHeight() / 2);
+      ts->PrintString(label);
+    };
+    control(12, 30, 142, 61, "<  Previous page");
+    control(166, 30, 142, 61, "Next page  >");
+    control(12, 102, 142, 55, "A  Go to page");
+    control(166, 102, 142, 55, "SELECT  Settings");
+    ts->SetPen(12, 178);
+    ts->PrintString("L/R  Text size    B  Back");
+    ts->ClearTextColorOverride();
+    ts->margin.bottom = old_bottom;
+    ts->SetStyle(old_style);
+    ts->bold = old_bold;
+    ts->italic = old_italic;
+    ts->SetPixelSize(draw.saved_pixel_size);
+    ts->SetScreen(old_screen);
+  }
 }
 
 Page::GlyphWarmStatus Page::WarmGlyphs(Text *ts, GlyphWarmCursor *cur,

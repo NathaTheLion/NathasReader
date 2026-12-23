@@ -102,6 +102,13 @@ void App::ShowSettingsView(bool from_book)
   settings_controller_->ShowSettingsView(from_book);
 }
 
+void App::ShowGoToPageView()
+{
+  InvalidateImageViewer();
+  InvalidateSearch(false);
+  settings_controller_->ShowGoToPageView();
+}
+
 void App::ReturnFromPrefs()
 {
   if (IsBookSettingsContext() && GetCurrentBook()) {
