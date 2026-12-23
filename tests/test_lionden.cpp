@@ -4,7 +4,6 @@
 #include <initializer_list>
 #include <vector>
 #include <limits>
-#include "lionden_navigation.h"
 #include "lionden_panel_math.h"
 namespace m3 {
 using namespace std;

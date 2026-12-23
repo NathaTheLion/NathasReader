@@ -1,3 +1,5 @@
+#include "lionden_navigation.h"
+
 int LionDenMenu(bool video, int previous_mode=-1) {
  using namespace m3;
  Canvas(GFX_BOTTOM).rect(0,0,320,240,bg);
