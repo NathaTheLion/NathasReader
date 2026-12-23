@@ -149,7 +149,7 @@ int halt(Text *presenter, const char *msg, int vblanks) {
 }
 
 extern "C" int lionden_anime_main(int, char **);
-extern int LionDenMenu(bool);
+extern int LionDenMenu(bool, int previous_mode = -1);
 static bool return_to_launcher = false;
 
 // Lightweight, persistent stage markers for real-hardware crashes. Only
@@ -166,7 +166,7 @@ extern "C" void lionden_back(void) {
   lionden_trace("return to launcher requested");
 }
 
-static int finish_mode(int result, bool video) {
+static int finish_mode(int result, bool video, int previous_mode) {
   lionden_trace("mode cleanup finished");
   if (!return_to_launcher || result != 0 || aptShouldClose() || envIsHomebrew())
     return result;
@@ -176,7 +176,7 @@ static int finish_mode(int result, bool video) {
   // process because each upstream subsystem owns non-reentrant global state.
   gfxInitDefault();
   lionden_trace("returned to launcher");
-  const int next = LionDenMenu(video);
+  const int next = LionDenMenu(video, previous_mode);
   gfxExit();
   if (next >= 0 && !aptShouldClose()) {
     const auto intent = lionden::MakeRelaunchIntent(next);
@@ -217,7 +217,7 @@ int main(int argc, char **argv) {
     lionden_trace("start anime mode");
     // Let Ani3DS perform its original graphics init on a clean framebuffer.
     gfxExit();
-    return finish_mode(lionden_anime_main(argc, argv), is_new_3ds);
+    return finish_mode(lionden_anime_main(argc, argv), is_new_3ds, 1);
   }
   lionden_trace("start manga mode");
   boot_trace::Boot("after gfxInitDefault");
@@ -316,5 +316,5 @@ int main(int argc, char **argv) {
   boot_trace::Boot("after gfxExit");
   ShutdownTrace("SHUTDOWN returning normally");
   boot_trace::Boot("returning normally");
-  return finish_mode(result, is_new_3ds);
+  return finish_mode(result, is_new_3ds, 0);
 }

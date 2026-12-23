@@ -19,6 +19,7 @@ def patch(file, before, after, count=1):
 main = "src/main3ds.c"
 gui = "src/gui.c"
 player = "vp/vp.c"
+panel = "src/panel.c"
 
 patch(main, "u32 __stacksize__ = 2 * 1024 * 1024;", "extern void lionden_back(void);\nextern void lionden_trace(const char *stage);")
 patch(main, "int main(int argc, char **argv)", "int lionden_anime_main(int argc, char **argv)")
@@ -32,24 +33,27 @@ patch(main, '    app_log("exit: graphics released");', '    lionden_trace("anime
 patch(gui, "static int g_dirty = 1, g_anim, g_quit_gui, g_switch;", "extern void lionden_back(void);\nstatic int g_dirty = 1, g_anim, g_quit_gui, g_switch;")
 patch(gui, "    if (m == M_EXIT) g_quit_gui = 1;", "    if (m == M_EXIT) { lionden_back(); g_quit_gui = 1; }")
 patch(gui, '    if (k & KEY_START) { modal(M_EXIT, 0, "Leave ani3ds?"); return; }\n    if ((k & KEY_B) && g_tab != TAB_HOME) { g_tab = TAB_HOME; return; }', '''    if (k & KEY_START) {
-        modal(M_EXIT, 0, envIsHomebrew() ? "Exit to Homebrew Launcher?" : "Return to LionDen?");
+        modal(M_EXIT, 0, envIsHomebrew() ? "Exit to Homebrew Launcher?" : "Return to Lion's Den?");
         return;
     }
     if (k & KEY_B) {
         if (g_tab != TAB_HOME) { g_tab = TAB_HOME; return; }
-        modal(M_EXIT, 0, envIsHomebrew() ? "Exit to Homebrew Launcher?" : "Return to LionDen?");
+        modal(M_EXIT, 0, envIsHomebrew() ? "Exit to Homebrew Launcher?" : "Return to Lion's Den?");
         return;
     }''')
 patch(gui, '        gx_text_fit(x, 3, S_SMALL, RGB(C_GOLD), notice, wx - x - 8);\n    }', '''        gx_text_fit(x, 3, S_SMALL, RGB(C_GOLD), notice, wx - x - 8);
     } else if (section && *section) {
         float x = 14 + gx_text_w("ani3ds", S_SMALL) + gx_text_w(section, S_SMALL) + 10;
-        gx_text_fit(x, 3, S_SMALL, RGB(C_GOLD), envIsHomebrew() ? "START: exit" : "START: LionDen menu", wx - x - 8);
+        gx_text_fit(x, 3, S_SMALL, RGB(C_GOLD), envIsHomebrew() ? "START: exit" : "START: Lion's Den", wx - x - 8);
     }''')
 
 # Brand only the presentation layer. Keep upstream paths, engine version,
 # scraper, input targets and playback lifecycle unchanged.
 Path("src/lionden_brand.h").write_bytes(
     (Path(__file__).resolve().parents[1] / "include/lionden_brand.h").read_bytes()
+)
+Path("src/lionden_panel_math.h").write_bytes(
+    (Path(__file__).resolve().parents[1] / "include/lionden_panel_math.h").read_bytes()
 )
 patch(gui, '#include "vp.h"', '#include "vp.h"\n#include "lionden_brand.h"')
 patch(gui, '''/* ------------------------------------------------------------ look (miruro's dark theme, "iris" accent) */
@@ -135,6 +139,57 @@ patch(main, r'\x1b[33;1mani3ds " VERSION "', r"\x1b[33;1mLion's Den", count=2)
 patch(main, r'\x1b[0m  - ani-cli for the New 3DS', r'\x1b[0m  - New 3DS')
 patch(main, '"ani3ds - continue watching"', '"Lion\'s Den - continue watching"')
 patch(main, '"ani3ds starting...', '"Lion\'s Den Anime starting...')
+
+# The graphical playback panel has its own RGB565 software renderer; it
+# does not inherit GUI or ANSI colours. Keep its input layout unchanged.
+patch(panel, '#include "overlay.h"', '#include "overlay.h"\n#include "lionden_brand.h"\n#include "lionden_panel_math.h"')
+patch(panel, '''#define BG COLOR(0x10111f)
+#define CARD COLOR(0x21233b)
+#define EDGE COLOR(0x393c59)
+#define WHITE COLOR(0xf6f6ff)
+#define DIM COLOR(0xb4b7d1)
+#define LILAC COLOR(0xb8a5ff)
+#define MINT COLOR(0x69e4c4)
+#define ACCENT COLOR(0x8460ed)''', '''#define BG COLOR(LIONDEN_BG)
+#define CARD COLOR(0x29251c)
+#define EDGE COLOR(0x463d2a)
+#define WHITE COLOR(LIONDEN_TEXT)
+#define DIM COLOR(LIONDEN_MUTED)
+#define GOLD COLOR(LIONDEN_GOLD)
+#define MINT COLOR(0x69e4c4) /* charging indicator */
+#define ACCENT GOLD
+#define ON_ACCENT BG''')
+patch(panel, 'LILAC', 'GOLD', count=8)
+patch(panel, 'COLOR(0x372e60)', 'COLOR(0x392e16)')
+patch(panel, 'COLOR(0x666989)', 'COLOR(0x77633a)')
+patch(panel, 'COLOR(0xffbf55) : COLOR(0x49d5ff)', 'COLOR(0xffcf78) : COLOR(0xc8bc9e)')
+patch(panel, 'g_autoskip ? WHITE : DIM', 'g_autoskip ? ON_ACCENT : DIM')
+patch(panel, 'g_subs_on ? WHITE : DIM', 'g_subs_on ? ON_ACCENT : DIM')
+patch(panel, 'static void triangle(int x, int y, int r)', 'static void triangle(int x, int y, int r, u16 color)')
+patch(panel, 'rect(x-r+i, y-h, 1, 2*h, WHITE);', 'rect(x-r+i, y-h, 1, 2*h, color);')
+patch(panel, 'triangle(162, 118, 10);', 'triangle(160, 118, 10, ON_ACCENT);')
+patch(panel, 'triangle(282, 118, 8);', 'triangle(282, 118, 8, WHITE);')
+patch(panel, 'rect(152, 108, 6, 20, WHITE); rect(162, 108, 6, 20, WHITE);', 'rect(152, 108, 6, 20, ON_ACCENT); rect(162, 108, 6, 20, ON_ACCENT);')
+patch(panel, 'preview >= 0 ? GOLD : MINT, preview', 'preview >= 0 ? GOLD : s->buffering ? GOLD : s->paused ? DIM : WHITE, preview')
+
+# Rendering-only hardening: the panel originally trusted every rectangle
+# and directly converted media timestamps to pixel offsets. Clip writes and
+# sanitize the displayed values without changing seek or decoder behaviour.
+patch(panel, 'static void rect(int x, int y, int w, int h, u16 color)\n{', 'static void rect(int x, int y, int w, int h, u16 color)\n{\n    if (!lionden_clip_panel_rect(&x, &y, &w, &h)) return;')
+patch(panel, '''    int pos = s->dur > 0 ? (int)(288 * at / s->dur) : 0;
+    int buf = s->dur > 0 ? (int)(288 * (s->pos+s->buffered) / s->dur) : 0;
+    pos = pos < 0 ? 0 : pos > 288 ? 288 : pos;
+    buf = buf < 0 ? 0 : buf > 288 ? 288 : buf;''', '''    int pos = lionden_timeline_px(at, s->dur, 288);
+    int buf = lionden_timeline_px(s->pos + s->buffered, s->dur, 288);''')
+patch(panel, 'if (!skip_visible(panel.track, i, s->dur)) continue;', 'if (!panel.track || !skip_visible(panel.track, i, s->dur)) continue;')
+patch(panel, 'int start = (int)(288 * r->start / s->dur);', 'int start = lionden_timeline_px(r->start, s->dur, 288);')
+patch(panel, 'int end = r->end >= s->dur ? 288 : (int)(288 * r->end / s->dur);', 'int end = lionden_timeline_px(r->end, s->dur, 288);\n        if (start >= 288 || end < start) continue;')
+patch(panel, 'clock_text(b, (int)at);', 'clock_text(b, lionden_display_seconds(at));')
+patch(panel, 'clock_text(b, (int)s->dur);', 'clock_text(b, lionden_display_seconds(s->dur));')
+patch(panel, '(int)s->buffered);', 'lionden_display_seconds(s->buffered));')
+patch(panel, 'panel.duration = s->dur;', 'panel.duration = s->dur > 1 && s->dur <= INT_MAX ? s->dur : 0;')
+patch(panel, 'if (s->dur <= 0) strcpy(b,"--:--");', 'if (!(s->dur > 0) || s->dur > INT_MAX) strcpy(b,"--:--");')
+patch(panel, 'panel.episode, !strcmp', 'panel.episode ? panel.episode : "--", !strcmp')
 
 # Persistent crash breadcrumbs are deliberately limited to main-thread
 # transitions; don't log stream URLs, credentials or per-frame activity.

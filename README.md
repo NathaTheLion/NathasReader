@@ -1,4 +1,4 @@
-# Lion's Den - v0.3.4 Alpha
+# Lion's Den - v0.3.5 Alpha
 
 A Nintendo 3DS homebrew manga reader and anime player forked from [Manga3DS v0.1.1](https://github.com/comadrejarottingitself/Manga3DS/tree/v0.1.1), with the original layout, original source integration and a gold/black interface.
 
@@ -6,11 +6,18 @@ A Nintendo 3DS homebrew manga reader and anime player forked from [Manga3DS v0.1
 
 Tap Manga or Anime, or use Left/Right and A. B or START exits the launcher. On CIA, press START from a main browsing tab (or B on Home); in Anime, confirm the return dialog with A. Manga also has a Return to LionDen entry in Settings. Returning shows the chooser after normal cleanup, while choosing the next mode requests a fresh process via APT to isolate the two engines. If the relaunch does not carry the selection, choose the mode again from the launcher. Finish active downloads first. On 3DSX, exit and reopen to change modes. Anime uses [ani3ds by affemitwaffe091](https://github.com/affemitwaffe091/ani3ds/tree/e037ae1e366cc69cb26f0890488bf260061e960c) and requires a New 3DS, New 3DS XL or New 2DS XL. Its settings and downloads use the existing ani3ds SD directory. Old models offer Manga only. This experimental build uses the same Title ID as Natha's Reader and updates it in place. Back up your SD data before testing.
 
+### v0.3.5 playback and integration polish
+
+- The graphical bottom-screen playback panel now shares the Lion's Den black-and-gold theme. Charging and low battery retain distinct status colors; OP/ED ranges use amber and ivory markers.
+- Playback panel rectangles are clipped to the framebuffer, and invalid or extreme playback times cannot generate out-of-range timeline coordinates. No video decoder, subtitle rendering, or network code was changed.
+- Returning to the CIA chooser now skips the startup animation, highlights the mode just left, and waits for the return gesture to be released before accepting another selection. The initial splash clears both bottom buffers. Fresh-process mode isolation remains in place.
+- Ebook mode research: [integration and Books roadmap](docs/LIONDEN_INTEGRATION.md). These changes require real-console regression testing; Books is not exposed yet.
+
 ### v0.3.4 branding
 
 - The HOME Menu and Homebrew Launcher show the name **Lion's Den** with an original geometric gold lion icon. The CIA also includes a matching banner. The binary filenames, Title ID, and SD paths remain unchanged to preserve upgrades and stored data.
 - The launcher, Manga and Anime share a black-and-gold palette and lion emblem. Anime uses gold selections, black text on gold, warm neutral panels, and retains red/green status indicators. The classic interface and playback console use the closest console yellow.
-- Playback and return-to-menu navigation were confirmed working on real hardware in v0.3.3. This release makes presentation changes only and still needs an on-console visual and regression check.
+- Playback and return-to-menu navigation were confirmed working on real hardware in v0.3.3; HOME Menu branding and the Anime browsing theme were approved in v0.3.4.
 
 ### v0.3.3 hardware verification
 

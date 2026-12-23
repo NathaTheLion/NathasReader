@@ -63,10 +63,13 @@ static void bootFrame(int frame){
  t.rect(start,170,word*min(frame,36)/36,2,red);
 }
 static void boot(){
+ int bottom_clears=2;
  for(int i=0;i<=36 && aptMainLoop();i++){
   hidScanInput();if(hidKeysDown())i=36;
+  if(bottom_clears>0){Canvas(GFX_BOTTOM).rect(0,0,320,240,bg);--bottom_clears;}
   bootFrame(i);gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
  }
+ if(bottom_clears>0)Canvas(GFX_BOTTOM).rect(0,0,320,240,bg);
  bootFrame(36);gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
 }
 struct SystemStrip{

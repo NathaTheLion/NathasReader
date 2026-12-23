@@ -141,7 +141,7 @@ string menu(){
      for(int q=first;q<min(first+(tab==4?5:3),(int)v.size());q++){
       if(tab==4){
        int y=36+(q-first)*38;
-       box(b,11,y,298,34,p==q?0x38121e:panel,6);
+       box(b,11,y,298,34,p==q?0x332917:panel,6);
        if(p==q)b.rect(11,y+5,3,24,red);
        b.label(24,y+10,tr(v[q]));b.label(283,y+10,p==q?"A":">",p==q?red:muted);
        continue;

@@ -1,8 +1,12 @@
-int LionDenMenu(bool video) {
+int LionDenMenu(bool video, int previous_mode=-1) {
  using namespace m3;
  Canvas(GFX_BOTTOM).rect(0,0,320,240,bg);
- boot();
- int selected=0;
+ const bool returning=previous_mode>=0;
+ if(!returning)boot();
+ int selected=video&&previous_mode==1?1:0;
+ // A / B / START or a touch that dismissed the previous screen must not
+ // accidentally open or close the chooser. Paint it while waiting for release.
+ bool release_pending=returning;
  // Draw both buffers before leaving the display idle.
  int dirty=2;
  while(aptMainLoop()){
@@ -12,7 +16,7 @@ int LionDenMenu(bool video) {
    const string hint=selected?"Watch anime":"Read manga";
    top.label((400-Canvas::width(hint))/2,192,hint,white);
    if(!envIsHomebrew()){
-    const string back="B on Home / START returns to LionDen";
+    const string back="B on Home / START returns to Lion's Den";
     top.label((400-Canvas::width(back))/2,215,back,muted);
    }
    bot.rect(0,0,320,240,bg);
@@ -39,6 +43,10 @@ int LionDenMenu(bool video) {
   }
   gspWaitForVBlank();hidScanInput();
   const u32 keys=hidKeysDown();
+  if(release_pending){
+   if(!(hidKeysHeld()&(KEY_A|KEY_B|KEY_START|KEY_TOUCH)))release_pending=false;
+   continue;
+  }
   if(keys&(KEY_B|KEY_START))return -1;
   if(keys&KEY_TOUCH){
    touchPosition t;hidTouchRead(&t);
