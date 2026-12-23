@@ -498,9 +498,7 @@ bool HandleInBook(App &app, Book *book, Text *ts, Prefs * /*prefs*/,
       // Font changes require reflow. Preview the adjustment in settings;
       // B returns and applies it in one re-layout, avoiding repeated parses.
       app.ResetPageRepeat();
-      app.ShowSettingsView(true);
-      if (keys & KEY_R) app.PrefsIncreasePixelSize();
-      else app.PrefsDecreasePixelSize();
+      app.ShowFontSizeSettings((keys & KEY_R) != 0);
     } else if ((keys & ctrl.page_next) || repeat_next) {
       if (!book_nav::AdvancePage(book, ts, pagecurrent, pagecount, &status_dirty))
         app.ResetPageRepeat();

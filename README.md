@@ -1,6 +1,13 @@
-# Lion's Den - v0.4.2 Alpha
+# Lion's Den - Alpha
 
 A Nintendo 3DS homebrew manga/manhwa reader, ebook reader and anime player forked from [Manga3DS v0.1.1](https://github.com/comadrejarottingitself/Manga3DS/tree/v0.1.1), with the original layout, original source integration and a gold/black interface.
+
+## Install and update
+
+- [Latest CIA](https://github.com/NathaTheLion/NathasReader/releases/latest/download/LionDen.cia) | [Permanent FBI QR](https://github.com/NathaTheLion/NathasReader/releases/latest/download/LionDen-FBI-QR.png) | [Latest release](https://github.com/NathaTheLion/NathasReader/releases/latest)
+- Install the updater-capable CIA (0.4.3 or later) once with FBI. On a fresh launch, Lion's Den checks for a newer release; press B to skip, or A to confirm downloading and installing an available update. From the launcher, SELECT or the Updates touch button checks again.
+- The updater uses HTTPS, checks the exact download size, SHA-256 digest, expected title ID and version, and installs to SD. It will not uninstall the app. Keep the console charged; reopen from HOME after installation. If AM cannot install the running title, install the verified CIA at `/3ds/LionDen/LionDen-update.cia` using FBI. Homebrew Launcher users still update their 3DSX manually.
+- Deployment: every push to this repository's main branch runs host tests, compiles, validates and publishes the next version. Failed builds do not replace the previous release. Run `deploy.cmd` from the local checkout to review, commit and push changes to the Lion's Den remote (never upstream). No manual release tag is needed. Releases remain experimental despite using GitHub's latest-release channel.
 
 ## Choose a mode
 

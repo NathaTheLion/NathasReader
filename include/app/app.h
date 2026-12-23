@@ -297,6 +297,7 @@ public:
   void PrefsRefreshButtonFontItalic();
   void PrefsRefreshButtonFontBoldItalic();
   void ShowSettingsView(bool from_book = false);
+  void ShowFontSizeSettings(bool increase);
   void ShowGoToPageView();
   inline bool IsBookSettingsContext() const { return nav_.prefs.from_book; }
   void DrawBottomGradientBackground();

@@ -102,6 +102,13 @@ void App::ShowSettingsView(bool from_book)
   settings_controller_->ShowSettingsView(from_book);
 }
 
+void App::ShowFontSizeSettings(bool increase)
+{
+  ShowSettingsView(true);
+  if (increase) PrefsIncreasePixelSize();
+  else PrefsDecreasePixelSize();
+}
+
 void App::ShowGoToPageView()
 {
   InvalidateImageViewer();

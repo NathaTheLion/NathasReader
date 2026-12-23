@@ -1,4 +1,5 @@
 #include "lionden_navigation.h"
+#include "app/version.h"
 
 int LionDenMenu(bool video, int previous_mode=-1) {
  using namespace m3;
@@ -45,19 +46,26 @@ int LionDenMenu(bool video, int previous_mode=-1) {
     const string label=i==1?"Anime":i==2?"Novels":"Manga";
     bot.type(cx-Canvas::width(label,ink::large)/2,130,label,fg,ink::large);
    }
-   const string help=video?"A  Open      START  Exit":"Anime requires New 3DS or New 2DS XL";
-   bot.label((320-Canvas::width(help))/2,211,help,muted);
+   if(!envIsHomebrew()){
+    bot.rect(8,192,304,23,panel);
+    const string update="SELECT  Updates  |  v" VERSION;
+    bot.label((320-Canvas::width(update))/2,204,update,red);
+   }
+   const string help=video?"A  Open      B / START  Exit":"Anime requires New 3DS or New 2DS XL";
+   bot.label((320-Canvas::width(help))/2,229,help,muted);
    gfxFlushBuffers();gfxSwapBuffers();--dirty;
   }
   gspWaitForVBlank();hidScanInput();
   const u32 keys=hidKeysDown();
   if(release_pending){
-   if(!(hidKeysHeld()&(KEY_A|KEY_B|KEY_START|KEY_TOUCH)))release_pending=false;
+   if(!(hidKeysHeld()&(KEY_A|KEY_B|KEY_START|KEY_TOUCH|KEY_SELECT)))release_pending=false;
    continue;
   }
   if(keys&(KEY_B|KEY_START))return -1;
+  if(!envIsHomebrew()&&(keys&KEY_SELECT))return lionden::kUpdates;
   if(keys&KEY_TOUCH){
    touchPosition t;hidTouchRead(&t);
+   if(!envIsHomebrew()&&t.px>=8&&t.px<312&&t.py>=192&&t.py<215)return lionden::kUpdates;
    if(t.py>=40&&t.py<188){
     if(t.px>=8&&t.px<104)return 0;
     if(video&&t.px>=112&&t.px<208)return 1;

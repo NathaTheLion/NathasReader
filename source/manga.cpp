@@ -609,6 +609,7 @@ void MangaStop15(){manga_online::DropPending();m3::prediction17.reset();m3::pred
 int MangaTick15(){m3::commit21();return m3::tick15();}
 void MangaBoot(){m3::boot();}
 
+#include "lionden_update_menu.inc"
 #include "lionden_menu.inc"
 std::string MangaMenu(){
  manga_online::DropPending();

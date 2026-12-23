@@ -27,7 +27,7 @@ void boot(){}
 void bootFrame(int){}
 }
 using u32=unsigned;
-enum {GFX_TOP,GFX_BOTTOM,KEY_B=2,KEY_START=4,KEY_TOUCH=8,KEY_A=16,KEY_LEFT=32,KEY_RIGHT=64,KEY_L=128,KEY_R=256};
+enum {GFX_TOP,GFX_BOTTOM,KEY_B=2,KEY_START=4,KEY_TOUCH=8,KEY_A=16,KEY_LEFT=32,KEY_RIGHT=64,KEY_L=128,KEY_R=256,KEY_SELECT=512};
 struct touchPosition {int px,py;};
 touchPosition tap;
 std::vector<unsigned> keys;
@@ -68,7 +68,10 @@ int main(){
  assert(RelaunchMode(MakeRelaunchIntent(0),false,true)==-1);
  assert(RelaunchMode(MakeRelaunchIntent(2),true,true)==2);
  assert(RelaunchMode(MakeRelaunchIntent(2),true,false)==2);
- assert(RelaunchMode(MakeRelaunchIntent(3),true,true)==-1);
+ assert(RelaunchMode(MakeRelaunchIntent(kUpdates),true,true)==kUpdates);
+ assert(RelaunchMode(MakeRelaunchIntent(4),true,true)==-1);
+ keys={KEY_SELECT};assert(LionDenMenu(true)==kUpdates);
+ tap={160,202};keys={KEY_TOUCH};assert(LionDenMenu(true)==kUpdates);
  assert(RelaunchMode({0,1,0},true,true)==-1);
  assert(RelaunchMode({kRelaunchMagic,2,0},true,true)==-1);
  keys={KEY_A};assert(LionDenMenu(true)==0);

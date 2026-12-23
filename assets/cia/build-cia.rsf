@@ -146,6 +146,8 @@ AccessControlInfo:
 
   ServiceAccessControl:
    - APT:U
+   - am:net
+   - am:u
    - cfg:u
    - fs:USER
    - gsp::Gpu
@@ -176,6 +178,7 @@ SystemControlInfo:
   # Old 3DS firmware skips New-3DS-only dependency IDs (bit 29).
   Dependency:
     ac: 0x0004013000002402
+    am: 0x0004013000001502
     cfg: 0x0004013000001702
     dsp: 0x0004013000001a02
     gsp: 0x0004013000001c02

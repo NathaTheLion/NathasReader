@@ -3,8 +3,12 @@ name: Build LionDen
 on:
   workflow_dispatch:
   push:
-    tags:
-      - 'lionden-v*'
+    branches:
+      - main
+
+concurrency:
+  group: lionden-release-${{ github.repository }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -15,13 +19,21 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Allocate release version
+        id: version
+        run: python3 scripts/release_version.py allocate
       - name: Test launcher and reader on host
         run: |
           bash -n build-anime.sh
           python3 -m py_compile package-lionden.py scripts/patch_ani3ds.py check_cia.py
           python3 -m unittest discover -s tests -p test_check_cia.py
+          python3 -m unittest discover -s tests -p test_release_version.py
           g++ -std=c++17 -Iinclude tests/test_lionden.cpp -o /tmp/lionden-test
           /tmp/lionden-test
+          g++ -std=c++11 -Iinclude tests/test_lionden_update.cpp -o /tmp/lionden-update-test
+          /tmp/lionden-update-test
           g++ -std=c++17 -Iinclude tests/test_pdf_view_utils.cpp source/formats/common/pdf_view_utils.cpp -o /tmp/nathas-zoom-test
           /tmp/nathas-zoom-test
           g++ -std=c++17 -Iinclude tests/test_manga_download_size.cpp -o /tmp/nathas-size-test
@@ -49,20 +61,22 @@ jobs:
             test -s LionDen.cia
           '
       - name: Validate and package
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           python3 check_cia.py
+          python3 scripts/release_version.py manifest "$RELEASE_VERSION"
           python3 -c "from pathlib import Path; from check_cia import verify_smdh_title; verify_smdh_title(Path('LionDen.smdh').read_bytes()); verify_smdh_title(Path('build/cia/icon.icn').read_bytes())"
           python3 -c "from pathlib import Path; assert Path('LionDen.3dsx').read_bytes()[:4] == b'3DSX'"
           mkdir -p release/3ds/LionDen
           cp LionDen.3dsx release/3ds/LionDen/
           (cd release && zip -qr ../LionDen-HBL.zip 3ds)
           python3 package-lionden.py
-          sha256sum LionDen.cia LionDen.3dsx LionDen-HBL.zip LionDen-source.tar.gz > SHA256SUMS
-      - name: Generate FBI QR for tagged release
-        if: startsWith(github.ref, 'refs/tags/lionden-v')
+          sha256sum LionDen.cia LionDen.3dsx LionDen-HBL.zip LionDen-source.tar.gz LionDen-update.txt > SHA256SUMS
+      - name: Generate permanent FBI QR
         run: |
           python3 -m pip install 'qrcode[pil]'
-          python3 -c "import qrcode, os; url='https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/releases/download/'+os.environ['GITHUB_REF_NAME']+'/LionDen.cia'; qrcode.make(url).save('LionDen-FBI-QR.png')"
+          python3 -c "import qrcode, os; url='https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/releases/latest/download/LionDen.cia'; qrcode.make(url).save('LionDen-FBI-QR.png')"
       - uses: actions/upload-artifact@v4
         with:
           name: LionDen
@@ -73,9 +87,17 @@ jobs:
             LionDen-source.tar.gz
             SHA256SUMS
             LionDen-FBI-QR.png
-      - name: Publish alpha release
-        if: startsWith(github.ref, 'refs/tags/lionden-v')
+            LionDen-update.txt
+      - name: Publish verified release
+        if: github.ref == 'refs/heads/main' && github.repository == 'NathaTheLion/NathasReader'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "LionDen ${GITHUB_REF_NAME#lionden-v} (alpha)" --notes 'Experimental New 3DS build. Replaces Natha Reader on install. CIA: START from a main browsing tab (or B on Home) returns to LionDen; confirm in Anime mode. Includes corresponding source. Install CIA via FBI or use the 3DSX with Homebrew Launcher. Scan the supplied QR in FBI Remote Install. Hardware verification is pending; crash-stage log: /3ds/LionDen/diagnostics.log.' LionDen.cia LionDen.3dsx LionDen-HBL.zip LionDen-source.tar.gz SHA256SUMS LionDen-FBI-QR.png
+          HEAD_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$HEAD_SHA" != "$GITHUB_SHA" ]; then
+            echo "A newer commit is queued; not publishing a stale build."
+            exit 0
+          fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "LionDen $RELEASE_VERSION (alpha)" --notes 'Experimental build. The CIA checks for updates at launch and through SELECT on the launcher. Download and installation require confirmation. If in-app installation fails, use the saved CIA with FBI. This release has passed build and host tests, not necessarily hardware testing. Includes corresponding source. Anime requires New 3DS. The permanent QR always downloads the latest successful release.' LionDen.cia LionDen.3dsx LionDen-HBL.zip LionDen-source.tar.gz SHA256SUMS LionDen-FBI-QR.png LionDen-update.txt

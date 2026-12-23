@@ -150,6 +150,7 @@ int halt(Text *presenter, const char *msg, int vblanks) {
 
 extern "C" int lionden_anime_main(int, char **);
 extern int LionDenMenu(bool, int previous_mode = -1);
+extern bool LionDenUpdate(bool automatic);
 static bool return_to_launcher = false;
 
 // Lightweight, persistent stage markers for real-hardware crashes. Only
@@ -183,7 +184,7 @@ static int finish_mode(int result, bool video, int previous_mode) {
     aptClearChainloader();
     aptSetChainloaderToSelf();
     aptSetChainloaderArgs(&intent, sizeof intent, nullptr);
-    lionden_trace(next == 1 ? "relaunch anime requested" : next == 2 ? "relaunch books requested" : "relaunch manga requested");
+    lionden_trace(next == lionden::kUpdates ? "relaunch updater requested" : next == 1 ? "relaunch anime requested" : next == 2 ? "relaunch books requested" : "relaunch manga requested");
   }
   return result;
 }
@@ -204,12 +205,19 @@ int main(int argc, char **argv) {
     const Result rc = APT_ReceiveDeliverArg(&intent, sizeof intent, nullptr, nullptr, &received);
     mode = lionden::RelaunchMode(intent, R_SUCCEEDED(rc) && received, is_new_3ds);
   }
-  if (mode < 0) mode = LionDenMenu(is_new_3ds);
+  if (mode < 0 && !envIsHomebrew()) {
+    if (LionDenUpdate(true) || aptShouldClose()) { gfxExit(); return 0; }
+    mode = LionDenMenu(is_new_3ds, lionden::kUpdates);
+  } else if (mode < 0) mode = LionDenMenu(is_new_3ds);
+  while (mode == lionden::kUpdates && !aptShouldClose()) {
+    if (LionDenUpdate(false) || aptShouldClose()) { gfxExit(); return 0; }
+    mode = LionDenMenu(is_new_3ds, lionden::kUpdates);
+  }
   if (mode < 0) { gfxExit(); return 0; }
   // Don't deliver the chooser's confirmation/return press to a mode on entry.
   while (aptMainLoop()) {
     hidScanInput();
-    if (!(hidKeysHeld() & (KEY_A | KEY_B | KEY_START | KEY_TOUCH))) break;
+    if (!(hidKeysHeld() & (KEY_A | KEY_B | KEY_START | KEY_TOUCH | KEY_SELECT))) break;
     gspWaitForVBlank();
   }
   if (aptShouldClose()) { gfxExit(); return 0; }

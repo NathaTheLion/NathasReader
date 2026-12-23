@@ -14,7 +14,7 @@ struct RelaunchIntent {
 
 constexpr uint32_t kRelaunchMagic = 0x4c44454e; // LDEN
 
-constexpr int kManga = 0, kAnime = 1, kBooks = 2;
+constexpr int kManga = 0, kAnime = 1, kBooks = 2, kUpdates = 3;
 
 inline bool ModeAvailable(int mode, bool video) {
   return mode == kManga || mode == kBooks || (mode == kAnime && video);
@@ -36,7 +36,7 @@ inline RelaunchIntent MakeRelaunchIntent(int mode) {
 inline int RelaunchMode(const RelaunchIntent &intent, bool received, bool video) {
   if (!received || intent.magic != kRelaunchMagic || intent.version != 1)
     return -1;
-  if (ModeAvailable(intent.mode, video))
+  if (ModeAvailable(intent.mode, video) || intent.mode == kUpdates)
     return intent.mode;
   return -1;
 }
