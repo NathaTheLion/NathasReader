@@ -12,13 +12,18 @@ Reuse **[3dslibris](https://github.com/RigleGit/3dslibris)** rather than adding 
 
 An alternative, [Drider](https://www.gamebrew.org/wiki/Drider_3DS), is an EPUB-focused Lua application using Lua Player Plus. It would add another runtime and duplicate capabilities we already compile. The original DS `dslibris` is also redundant because 3dslibris is its 3DS port.
 
-### Practical implementation plan (not yet enabled)
+### v0.4.0 implementation
 
-1. Add a third **Books** destination and a versioned relaunch mode, available on both Old and New 3DS. Keep existing mode IDs and the installed title ID unchanged.
-2. In `source/app/main_loop_controller.cpp`, dispatch the Browser state to the existing `App::browser_handleevent`, `browser_draw`, and warmup flow when Books is active. The current Browser branch always enters `MangaMenu()`. Restrict Manga-specific callbacks (`MangaTick15`, `MangaMenu`, prediction and CBZ passage handling) to Manga mode; restore the original reader's browser presentation and return-to-chooser behavior for Books.
-3. Keep the existing SD install, bookmarks, fonts, and preferences compatible. Filter non-book content without moving or deleting existing downloads. Test local DRM-free EPUB, TXT, and PDF first, then verify FB2/MOBI and other formats separately.
-4. Adapt browser chrome to the shared Lion's Den palette. Leave reading themes and font controls adjustable for legibility; don't force gold text on book pages.
-5. Test opening, pagination, chapters, bookmarks, font changes, suspend/resume, repeated mode switching, and reopening saved progress on hardware. If online discovery is wanted later, add an opt-in public-domain catalog rather than a new reader engine.
+- Add Books as mode 2, preserving Manga/Anime mode IDs and the installed title ID. Both reader modes use the native 3DSLibris engine, with separate browsing and Manga-specific prefetch/history callbacks disabled in Books mode.
+- Reuse the black-and-gold menu canvas for the online and offline Books browser. Use the official Gutenberg XML OPDS catalog for search and acquisition links. Parse bounded feeds via the existing Expat build; no DTDs or untrusted acquisition hosts. The user selects each download; validate EPUB structure before publishing the SD file.
+- Store Gutenberg files as gutenberg-ID.epub with optional bookpgID title/author metadata. The current reader owns book progress and bookmarks. Local root-folder imports remain available even if the network is down. No data migration or removal of manga chapters is required.
+- Test EPUB opening and page changes, bookmarks, font changes, suspend/resume, offline reopening, and repeated switching on a real console. Verify provider search, pagination, a cancelled download, a completed download, and a second open with Wi-Fi off. Test Y width-fit on a manhwa strip; existing decoder ceilings remain in force.
+
+### Planned next releases
+
+**v0.4.x - expanded novel discovery**: investigate catalogs with an authorized machine-readable search/acquisition endpoint for modern light novels and original web novels, including openly licensed or author-published titles. Keep metadata discovery distinct from readable/downloadable rights. Migrate Gutenberg to OPDS2 when available (XML planned sunset 2027). Test long vertical images separately before raising decoder limits.
+
+**v0.5.0 - unified Library**: add a top-level destination with Continue, Favourites and Offline filters. Use stable media identities (kind, provider, provider ID; local file path for imported content). Index existing CBZs and ebooks in the active SD book directory, grouping manga chapters by series. Preserve Manga's saved/history files and Ani3DS's existing history/preferences; use adapters instead of replacing their formats. Add explicit favourites for both engines and import the Gutenberg ID metadata. The chooser/library must navigate into the correct engine after clean shutdown, not start both runtimes in one process. Validate offline listing and opening without network, duplicate titles, empty/missing files, and upgrade compatibility.
 
 Preserve the inherited 3dslibris/GPL and MuPDF/AGPL notices and corresponding source in distributed releases. See `LICENSE`, `AUTHORS.md`, and `THIRD_PARTY_NOTICES.md`.
 

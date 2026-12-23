@@ -880,6 +880,21 @@ bool Book::ChangeCbzZoom(int delta) {
   return true;
 }
 
+bool Book::FitCbzWidth() {
+  if(!IsCbz()||!cbz_state||cbz_state->current_preview.page!=GetPosition())
+    return false;
+  auto &s=*cbz_state;
+  const int desired=std::min(s.viewport.max_zoom_index,
+      pdf_view_utils::MangaWidthZoomIndex(s.page_width,s.page_height,
+                                         s.target_top_width,s.target_top_height));
+  ChangeCbzZoom(desired-s.viewport.zoom_index);
+  // Start at the top of the strip, centered horizontally.
+  s.viewport.center_x=0.5f;
+  s.viewport.center_y=0.0f;
+  s.opening15=false;
+  return true;
+}
+
 bool Book::MoveCbzViewportToPreview(int touch_x, int touch_y) {
   if (!IsCbz() || !cbz_state)
     return false;

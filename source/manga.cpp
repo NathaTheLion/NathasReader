@@ -9,6 +9,9 @@
 #include <malloc.h>
 #include <curl/curl.h>
 #include <minizip/zip.h>
+#include <minizip/unzip.h>
+#include "lionden_book_catalog.h"
+#include "shared/app_flow_utils.h"
 #include <unistd.h>
 #include <cstdio>
 #include <dirent.h>
@@ -599,6 +602,7 @@ void warmGrid19(Prediction17 &p,const string &parent,const string &chapter){
 }
 #include "manga_home.inc"
 #include "manga_passage.inc"
+#include "books_menu.inc"
 }
 void MangaStop15(){manga_online::DropPending();m3::prediction17.reset();m3::prediction17.forget();m3::adjacent15.clear();audit19::flushAll();}
 int MangaTick15(){m3::commit21();return m3::tick15();}
@@ -641,4 +645,9 @@ void MangaOpenResult(int result, const std::string &target){
        m3::notice("No se pudo guardar el capitulo.");
  }}
  else m3::notice("No se pudo abrir el CBZ. Codigo "+std::to_string(result));
+}
+
+std::string BooksMenu(){return m3::booksMenu();}
+void BooksOpenResult(int result, const std::string &target){
+ if(result!=0)m3::notice("Could not open book: "+target+" / Error "+std::to_string(result));
 }

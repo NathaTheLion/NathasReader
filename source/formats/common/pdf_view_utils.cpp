@@ -71,6 +71,17 @@ float ZoomForIndex(int zoom_index) {
   return kZoomPresets[ClampZoomIndex(zoom_index)];
 }
 
+int MangaWidthZoomIndex(float page_width,float page_height,float screen_width,float screen_height) {
+  if(!std::isfinite(page_width)||!std::isfinite(page_height)||
+     !std::isfinite(screen_width)||!std::isfinite(screen_height)||
+     page_width<=0||page_height<=0||screen_width<=0||screen_height<=0)
+    return kMangaFitZoomIndex;
+  const double widthZoom=(double)screen_width*page_height/((double)screen_height*page_width);
+  int index=kMangaFitZoomIndex;
+  while(index<kMangaMaxZoomIndex&&MangaZoomForIndex(index+1)<=widthZoom)++index;
+  return index;
+}
+
 PreviewLayout ComputePreviewLayout(float page_width, float page_height,
                                    int preview_width, int preview_height) {
   PreviewLayout out = {0, 0, 0, 0};

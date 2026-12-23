@@ -460,6 +460,7 @@ public:
   void SetCbzViewportInteraction(bool active);
   void ResetCbzViewport();
   bool ChangeCbzZoom(int delta);
+  bool FitCbzWidth();
   bool MoveCbzViewportToPreview(int touch_x, int touch_y);
   bool TranslateCbzViewport(float dx, float dy);
   bool JumpCbzChapter(int delta);

@@ -17,6 +17,7 @@
 
 #include "app/main_loop_controller.h"
 #include "manga_online.h"
+#include "lionden_navigation.h"
 
 #include <3ds.h>
 #include <string>
@@ -85,7 +86,7 @@ extern void MangaStop15();
 int MainLoopController::RunMainLoop()
 {
 #ifdef __3DS__
-  struct Stop15 { ~Stop15(){ MangaStop15(); } } stop15;
+  struct Stop15 { ~Stop15(){ if(!lionden::BooksMode()) MangaStop15(); } } stop15;
 #endif
 #ifdef DSLIBRIS_DEBUG
   DBG_LOGF(&app_, "PERF schema=1 new3ds=%d homebrew=%d units=us pages=1-based memory=bytes",
@@ -257,7 +258,7 @@ int MainLoopController::RunMainLoop()
         app_.HandleEventInBook(input);
 #ifdef __3DS__
         extern int MangaTick15();
-        if(app_.GetMode()==AppMode::Book){
+        if(!lionden::BooksMode() && app_.GetMode()==AppMode::Book){
           int transition=MangaTick15();
           if(transition>0){app_.ShowLibraryView();app_.CloseBook();continue;}
           if(transition<0 && app_.GetCurrentBook())app_.GetCurrentBook()->DrawCurrentCbzView(app_.ts.get());
@@ -279,7 +280,8 @@ int MainLoopController::RunMainLoop()
 
     case AppMode::Browser: {
       extern std::string MangaMenu();
-      const std::string target = MangaMenu();
+      extern std::string BooksMenu();
+      const std::string target = lionden::BooksMode() ? BooksMenu() : MangaMenu();
       if (target.empty()) return 0;
       int openResult = -1;
       if(manga_online::IsVirtual(target)) {
@@ -288,7 +290,7 @@ int MainLoopController::RunMainLoop()
       } else {
       app_.StartupFindBooks();
       for (Book *b : app_.books) {
-        if (b && target == b->GetFileName()) {
+        if (b && !b->IsBrowserFolder() && b->GetFileName() && target == b->GetFileName()) {
           app_.SetSelectedBook(b);
           openResult = app_.OpenBook();
           break;
@@ -296,7 +298,9 @@ int MainLoopController::RunMainLoop()
       }
       }
       extern void MangaOpenResult(int, const std::string &);
-      MangaOpenResult(openResult, target);
+      extern void BooksOpenResult(int, const std::string &);
+      if (lionden::BooksMode()) BooksOpenResult(openResult, target);
+      else MangaOpenResult(openResult, target);
       continue;
     }
 

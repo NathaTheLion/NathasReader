@@ -51,6 +51,8 @@ inline float MangaZoomForIndex(int index){
  static constexpr float presets[] = {0.5f,0.75f,1.0f,1.1f,1.25f,1.5f,1.75f,2.0f,2.25f,2.5f,3.0f,3.5f,4.0f};
  return presets[index<0?0:index>kMangaMaxZoomIndex?kMangaMaxZoomIndex:index];
 }
+/// Largest safe existing zoom preset that does not crop the page width.
+int MangaWidthZoomIndex(float page_width,float page_height,float screen_width,float screen_height);
 inline int MangaDetailZoomIndex(int index,bool wide){
  int tier=ClampMangaZoomIndex(index);
  if(!wide)return tier;

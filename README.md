@@ -1,17 +1,26 @@
-# Lion's Den - v0.3.5 Alpha
+# Lion's Den - v0.4.0 Alpha
 
-A Nintendo 3DS homebrew manga reader and anime player forked from [Manga3DS v0.1.1](https://github.com/comadrejarottingitself/Manga3DS/tree/v0.1.1), with the original layout, original source integration and a gold/black interface.
+A Nintendo 3DS homebrew manga/manhwa reader, ebook reader and anime player forked from [Manga3DS v0.1.1](https://github.com/comadrejarottingitself/Manga3DS/tree/v0.1.1), with the original layout, original source integration and a gold/black interface.
 
 ## Choose a mode
 
-Tap Manga or Anime, or use Left/Right and A. B or START exits the launcher. On CIA, press START from a main browsing tab (or B on Home); in Anime, confirm the return dialog with A. Manga also has a Return to LionDen entry in Settings. Returning shows the chooser after normal cleanup, while choosing the next mode requests a fresh process via APT to isolate the two engines. If the relaunch does not carry the selection, choose the mode again from the launcher. Finish active downloads first. On 3DSX, exit and reopen to change modes. Anime uses [ani3ds by affemitwaffe091](https://github.com/affemitwaffe091/ani3ds/tree/e037ae1e366cc69cb26f0890488bf260061e960c) and requires a New 3DS, New 3DS XL or New 2DS XL. Its settings and downloads use the existing ani3ds SD directory. Old models offer Manga only. This experimental build uses the same Title ID as Natha's Reader and updates it in place. Back up your SD data before testing.
+Tap Manga, Anime or Books, or use Left/Right and A. B or START exits the launcher. On CIA, press START from a main browsing tab (or B on Home); in Anime, confirm the return dialog with A. Manga also has a Return to LionDen entry in Settings. Returning shows the chooser after normal cleanup, while choosing the next mode requests a fresh process via APT to isolate the two engines. If the relaunch does not carry the selection, choose the mode again from the launcher. Finish active downloads first. On 3DSX, exit and reopen to change modes. Anime uses [ani3ds by affemitwaffe091](https://github.com/affemitwaffe091/ani3ds/tree/e037ae1e366cc69cb26f0890488bf260061e960c) and requires a New 3DS, New 3DS XL or New 2DS XL. Its settings and downloads use the existing ani3ds SD directory. Old models offer Manga and Books. This experimental build uses the same Title ID as Natha's Reader and updates it in place. Back up your SD data before testing.
+
+### v0.4.0 Books and Manhwa
+
+- Books has its own black-and-gold launcher entry on Old/New 3DS. Search Project Gutenberg by title or author through its official [OPDS catalog](https://www.gutenberg.org/ebooks/offline_catalogs). Select a result, then download and read its EPUB. Downloads can be cancelled with B, are streamed to a temporary SD file (64 MiB limit), and must pass basic EPUB archive checks before becoming visible offline.
+- **Downloaded / imported books** lists the existing reader-supported text/ebook formats (e.g. DRM-free EPUB, TXT, PDF, FB2, MOBI, RTF, DOCX and ODT) in the root of the existing manga3ds/book directory. Copy your own light novels there. The native 3DSLibris reader provides page navigation, text settings and bookmarks; START returns from reading to Books, then B returns to the chooser on CIA.
+- In Manga, open the Search tab and press Y or tap **Manhwa** to browse the existing MangaKatana manhwa category. Use the same chapters, streaming and download flow as manga.
+- In the CBZ reader, Y selects the closest safe width-fitting zoom preset and moves to the top of the current image. This is a shortcut for vertical strips, not full continuous scrolling; very long images are subject to existing image dimension and zoom limits. A returns to whole-page fit.
+- Gutenberg supplies public-domain and other authorized titles. Check rights in your location. Modern light-novel online catalogs and a unified Library of favourites, progress and offline reading are planned separately. Gutenberg plans to retire its XML OPDS catalog in 2027, so future catalog migration is also required.
+- Host tests cover navigation, width-fit calculation, and catalog parsing; live provider and real-console tests are still required.
 
 ### v0.3.5 playback and integration polish
 
 - The graphical bottom-screen playback panel now shares the Lion's Den black-and-gold theme. Charging and low battery retain distinct status colors; OP/ED ranges use amber and ivory markers.
 - Playback panel rectangles are clipped to the framebuffer, and invalid or extreme playback times cannot generate out-of-range timeline coordinates. No video decoder, subtitle rendering, or network code was changed.
 - Returning to the CIA chooser now skips the startup animation, highlights the mode just left, and waits for the return gesture to be released before accepting another selection. The initial splash clears both bottom buffers. Fresh-process mode isolation remains in place.
-- Ebook mode research: [integration and Books roadmap](docs/LIONDEN_INTEGRATION.md). These changes require real-console regression testing; Books is not exposed yet.
+- Ebook mode research: [integration and Books roadmap](docs/LIONDEN_INTEGRATION.md). These changes require real-console regression testing.
 
 ### v0.3.4 branding
 
@@ -42,6 +51,7 @@ The build script fetches pinned ani3ds and FFmpeg sources and compiles both into
 | D-pad left / right | Previous / next page (also crosses chapter boundaries when indexed) |
 | L / R | Zoom out / in |
 | A | Fit whole page |
+| Y | Approximate fit width and jump to top of image |
 | X | Toggle 400px / 800px mode |
 | Circle Pad / C-Stick | Pan while zoomed |
 | Touchscreen | Reposition using page preview |

@@ -42,21 +42,28 @@ int main(){
  assert(RelaunchMode(MakeRelaunchIntent(1),true,true)==1);
  assert(RelaunchMode(MakeRelaunchIntent(1),true,false)==-1);
  assert(RelaunchMode(MakeRelaunchIntent(0),false,true)==-1);
- assert(RelaunchMode(MakeRelaunchIntent(2),true,true)==-1);
+ assert(RelaunchMode(MakeRelaunchIntent(2),true,true)==2);
+ assert(RelaunchMode(MakeRelaunchIntent(2),true,false)==2);
+ assert(RelaunchMode(MakeRelaunchIntent(3),true,true)==-1);
  assert(RelaunchMode({0,1,0},true,true)==-1);
  assert(RelaunchMode({kRelaunchMagic,2,0},true,true)==-1);
  keys={KEY_A};assert(LionDenMenu(true)==0);
  keys={KEY_RIGHT,KEY_A};assert(LionDenMenu(true)==1);
- keys={KEY_LEFT,KEY_A};assert(LionDenMenu(false)==0);
- tap={220,100};keys={KEY_TOUCH};assert(LionDenMenu(true)==1);
+ keys={KEY_LEFT,KEY_A};assert(LionDenMenu(false)==2);
+ tap={160,100};keys={KEY_TOUCH};assert(LionDenMenu(true)==1);
  keys={KEY_TOUCH,KEY_START};assert(LionDenMenu(false)==-1);
+ tap={250,100};keys={KEY_TOUCH};assert(LionDenMenu(true)==2);
+ keys={KEY_TOUCH};assert(LionDenMenu(false)==2);
+ keys={KEY_RIGHT,KEY_RIGHT,KEY_A};assert(LionDenMenu(true)==2);
+ keys={KEY_RIGHT,KEY_RIGHT,KEY_A};assert(LionDenMenu(false)==0);
  tap={80,100};keys={KEY_TOUCH};assert(LionDenMenu(false)==0);
  keys={KEY_B};assert(LionDenMenu(true)==-1);
  // Returning remembers the previous selection and ignores the exit press
  // until it's released, instead of replaying the splash or opening a mode.
  keys={KEY_A,0,KEY_A};assert(LionDenMenu(true,1)==1);
- keys={KEY_B,KEY_B,0,KEY_RIGHT,KEY_A};assert(LionDenMenu(true,1)==0);
+ keys={KEY_B,KEY_B,0,KEY_RIGHT,KEY_A};assert(LionDenMenu(true,1)==2);
  keys={KEY_TOUCH,0,KEY_A};assert(LionDenMenu(false,1)==0);
+ keys={KEY_B,0,KEY_A};assert(LionDenMenu(true,2)==2);
  // The software playback panel must not let metadata draw outside VRAM.
  int x=-4,y=-3,w=20,h=10;
  assert(lionden_clip_panel_rect(&x,&y,&w,&h)&&x==0&&y==0&&w==16&&h==7);

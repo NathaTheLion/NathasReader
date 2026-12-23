@@ -183,7 +183,7 @@ static int finish_mode(int result, bool video, int previous_mode) {
     aptClearChainloader();
     aptSetChainloaderToSelf();
     aptSetChainloaderArgs(&intent, sizeof intent, nullptr);
-    lionden_trace(next == 1 ? "relaunch anime requested" : "relaunch manga requested");
+    lionden_trace(next == 1 ? "relaunch anime requested" : next == 2 ? "relaunch books requested" : "relaunch manga requested");
   }
   return result;
 }
@@ -219,7 +219,8 @@ int main(int argc, char **argv) {
     gfxExit();
     return finish_mode(lionden_anime_main(argc, argv), is_new_3ds, 1);
   }
-  lionden_trace("start manga mode");
+  lionden::BooksMode() = mode == lionden::kBooks;
+  lionden_trace(lionden::BooksMode() ? "start books mode" : "start manga mode");
   boot_trace::Boot("after gfxInitDefault");
   screen_idle::InitPlatform();
   aptHook(&g_early_apt_hook_cookie, EarlyAptHook, NULL);
@@ -316,5 +317,5 @@ int main(int argc, char **argv) {
   boot_trace::Boot("after gfxExit");
   ShutdownTrace("SHUTDOWN returning normally");
   boot_trace::Boot("returning normally");
-  return finish_mode(result, is_new_3ds, 0);
+  return finish_mode(result, is_new_3ds, mode);
 }

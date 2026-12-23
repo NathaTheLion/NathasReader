@@ -52,6 +52,10 @@ void TestZoomPresets() {
   ExpectEq("wide fit requests 200% raster detail",pdf_view_utils::MangaDetailZoomIndex(2,true),7);
   ExpectEq("wide resolution is capped to 400%",pdf_view_utils::MangaDetailZoomIndex(12,true),12);
   ExpectEq("400px mode uses requested detail",pdf_view_utils::MangaDetailZoomIndex(4,false),4);
+  ExpectEq("webtoon width zoom uses a safe preset",pdf_view_utils::MangaWidthZoomIndex(800,1200,400,240),9);
+  ExpectEq("very long webtoon capped",pdf_view_utils::MangaWidthZoomIndex(600,4000,400,240),12);
+  ExpectEq("wide page stays fit",pdf_view_utils::MangaWidthZoomIndex(1200,600,400,240),2);
+  ExpectEq("invalid page stays fit",pdf_view_utils::MangaWidthZoomIndex(0,600,400,240),2);
 }
 
 void TestDevicePolicies() {

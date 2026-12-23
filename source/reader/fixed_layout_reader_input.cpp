@@ -134,7 +134,9 @@ bool HandleInBook(App &app, Book *book, Text *ts, const FrameInput &input,
     delay_deferred();
   };
 
-  if (manga && (keys & KEY_X)) {
+  if (manga && (keys & KEY_Y)) {
+    if(book->FitCbzWidth()){draw_viewport();status_dirty=true;}
+  } else if (manga && (keys & KEY_X)) {
     const bool wide=!app.prefs->fixed_layout_wide_top_screen;
     if(ts->SetTopScreenWideMode(wide)){
       app.prefs->fixed_layout_wide_top_screen=wide;

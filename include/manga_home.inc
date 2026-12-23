@@ -135,7 +135,8 @@ string menu(){
       for(int q=a;q<min(a+4,(int)rows[j].size());q++)cover(b,rows[j][q],16+(q-a)*76,y+17,58,80,j==shelf&&q==p);
      }
     }else if(tab==1){
-     box(b,10,37,300,28,0x222222,11);b.label(20,47,"X",red);b.label(42,47,query.empty()?tr("Buscar manga..."):query.substr(0,30));
+     box(b,10,37,204,28,0x222222,11);b.label(20,47,"X",red);b.label(42,47,query.empty()?tr("Buscar manga..."):query.substr(0,24));
+     box(b,220,37,90,28,0x332917,11);b.label(228,47,"Y Manhwa",white);
      for(int q=first;q<min(first+8,(int)v.size());q++)cover(b,v[q],17+(q%4)*76,72+(q-first)/4*85,55,77,q==p);
     }else{
      for(int q=first;q<min(first+(tab==4?5:3),(int)v.size());q++){
@@ -169,7 +170,7 @@ string menu(){
      hist=history12(alternates,locals);files=local();if(failed)notice("Algunos archivos no se pudieron eliminar.");
     }}dirty=true;break;
    }
-   bool grid=historyTab&&(k&KEY_Y);bool open=grid||(k&KEY_A),search=k&KEY_X;
+   bool grid=historyTab&&(k&KEY_Y);bool open=grid||(k&KEY_A),search=k&KEY_X,browseManhwa=tab==1&&(k&KEY_Y);
    int dx=!!(r&KEY_RIGHT)-!!(r&KEY_LEFT),dy=!!(r&KEY_DOWN)-!!(r&KEY_UP);
    if(tab==0&&dy){shelf=max(0,min((int)rows.size()-1,shelf+dy));p=0;dirty=true;break;}
    if(dx||dy){p+=dx+dy*(tab==1?4:1);dirty=true;break;}
@@ -177,7 +178,7 @@ string menu(){
     touchPosition t;hidTouchRead(&t);int x=t.px,y=t.py,n=-1;
     if(y<29){tab=min(4,max(0,(x-12)/59));dirty=true;break;}
     if(tab==0&&v[p]=="Buscar manga")search=true;
-    else if(tab==1&&y<70)search=true;
+    else if(tab==1&&y<70){if(x>=220)browseManhwa=true;else search=true;}
     else if(tab==1&&y>=72&&x>=17&&x<300&&(x-17)%76<55&&(y-72)%85<77)n=first+(y-72)/85*4+(x-17)/76;
     else if(tab==0&&x>=16&&x<302&&(x-16)%76<58){
      int yy=y-50;
@@ -187,6 +188,16 @@ string menu(){
     }else if(tab==4&&y>=36&&y<226)n=first+(y-36)/38;
     else if(tab>=2&&y>=38&&y<230)n=first+(y-38)/64;
     if(n>=0&&n<(int)v.size()){if(n==p)open=true;else{p=n;dirty=true;break;}}
+   }
+   if(browseManhwa){
+    prediction17.reset();loader.clear();string html;
+    display("Manhwa",{},0,"B  Cancelar","MangaKatana");
+    if(net.get(K+"/genre/manhwa",html)){
+     discover(html,K);auto found=links(html,K);
+     if(!found.empty()){results=move(found);query="Manhwa";cursor[1]=0;}
+     else notice("No manhwa found.");
+    }else if(!cancel)notice(err);
+    dirty=true;break;
    }
    if(search||(open&&((tab==1&&v.empty())||(tab==0&&v[p]=="Buscar manga")))){
     prediction17.reset();loader.clear();string q=keyinput();dirty=true;if(q.empty())break;
