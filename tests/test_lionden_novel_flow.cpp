@@ -22,11 +22,11 @@ namespace m3 {
 bool stop=false,cancel=false;
 std::map<string,List> prefs;
 std::vector<int> selections;
-List messages;
+List testNotices;
 List load(const string &key){return prefs[key];}
 bool save(const string &key,const List &value){prefs[key]=value;return true;}
 void display(string,const List&,int,string,string){}
-void notice(string text){messages.push_back(text);}
+void notice(string text){testNotices.push_back(text);}
 int pick(string,const List &labels,int &pos,string,string=""){
  assert(!selections.empty());
  int n=selections.front();selections.erase(selections.begin());
@@ -62,7 +62,7 @@ int main(){
  net.pages[ChapterUrl(seriesId,ch)]="<div id='chapter-content'><p>Synthetic test passage.</p></div>";
  selections={0,0};
  assert(browseNovels(net,true)==file);
- assert(selections.empty()&&messages.empty());
+ assert(selections.empty()&&m3::testNotices.empty());
  assert(net.requests==3&&novelLast.valid()&&novelReturnToChapters);
  assert(novelLast.series==seriesId&&novelLast.chapter==ch&&novelLast.page==1);
  std::ifstream in(file,std::ios::binary);
