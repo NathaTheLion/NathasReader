@@ -16,5 +16,11 @@ def verify(d):
  # table starts at +0x40 and contains 48 little-endian module IDs.
  deps=struct.unpack_from('<48Q',d,offset+0x200+0x40)
  if 0x0004013020004102 not in deps:raise ValueError('CIA missing New 3DS MVD hardware decoder dependency')
+ # ARM11 kernel capability descriptors start at exheader +0x370.
+ # A 1111110 prefix identifies the kernel release version. >=2.44
+ # (0x022c) is required for modern LINEAR addresses used by MVD.
+ caps=struct.unpack_from('<28I',d,offset+0x200+0x370)
+ releases=[cap & 0xFFFF for cap in caps if (cap & 0xFE000000)==0xFC000000]
+ if len(releases)!=1 or releases[0]<0x022C:raise ValueError('CIA requires kernel release 2.44 or newer for MVD linear memory')
  print('CIA verificada. Title ID',tid)
 if __name__=='__main__':verify(Path('LionDen.cia').read_bytes())

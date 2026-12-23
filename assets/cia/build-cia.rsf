@@ -23,7 +23,8 @@ AccessControlInfo:
   CoreVersion             : 2
   DescVersion             : 2
   ReleaseKernelMajor      : "02"
-  ReleaseKernelMinor      : "33"
+  # MVD reads modern LINEAR addresses; kernel release 2.44 selects that mapping.
+  ReleaseKernelMinor      : "44"
   UseExtSaveData          : false
 
   FileSystemAccess:

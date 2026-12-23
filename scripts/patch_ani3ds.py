@@ -56,6 +56,19 @@ patch(player, "    int r = avformat_open_input(&c->fmt, open_url ? open_url : ur
 patch(player, "    r = avformat_find_stream_info(c->fmt, NULL);", '    lionden_trace("anime probing streams");\n    r = avformat_find_stream_info(c->fmt, NULL);')
 patch(player, "    vp_net_startup_end();\n    c->vidx = av_find_best_stream", '    lionden_trace("anime stream probing complete");\n    vp_net_startup_end();\n    c->vidx = av_find_best_stream')
 patch(player, '        if (video_setup(c)) { snprintf(err, errlen, "hardware video decoder unavailable"); goto out; }', '''        char stage[120];
+        /* MVD reads input buffers with the modern LINEAR mapping. Reject
+           legacy launch environments instead of risking a sysmodule crash. */
+        void *probe = linearAlloc(4096);
+        if (!probe) { lionden_trace("anime linear allocation failed"); snprintf(err, errlen, "insufficient linear memory for video decoder"); goto out; }
+        uintptr_t linear_addr = (uintptr_t)probe;
+        linearFree(probe);
+        snprintf(stage, sizeof stage, "anime linear mapping %08lx", (unsigned long)linear_addr);
+        lionden_trace(stage);
+        if (linear_addr < 0x30000000u || linear_addr >= 0x40000000u) {
+            lionden_trace("anime legacy linear mapping rejected");
+            snprintf(err, errlen, "video needs modern linear memory; launch updated LionDen CIA");
+            goto out;
+        }
         snprintf(stage, sizeof stage, "anime MVD setup %dx%d (linear free %lu KB)", c->vpar->width, c->vpar->height, (unsigned long)(linearSpaceFree() >> 10));
         lionden_trace(stage);
         if (video_setup(c)) { lionden_trace("anime MVD setup failed"); snprintf(err, errlen, "hardware video decoder unavailable"); goto out; }
