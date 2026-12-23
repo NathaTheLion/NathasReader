@@ -35,6 +35,7 @@
 #include "shared/debug_log.h"
 #include "shared/path_constants.h"
 #include "app/version.h"
+#include "lionden_navigation.h"
 
 namespace {
 
@@ -150,27 +151,75 @@ int halt(Text *presenter, const char *msg, int vblanks) {
 extern "C" int lionden_anime_main(int, char **);
 extern int LionDenMenu(bool);
 static bool return_to_launcher = false;
-extern "C" void lionden_back(void) {
-  if (!envIsHomebrew()) return_to_launcher = true;
+
+// Lightweight, persistent stage markers for real-hardware crashes. Only
+// fixed diagnostic messages are written, never titles, URLs or credentials.
+extern "C" void lionden_trace(const char *stage) {
+  FILE *log = fopen("sdmc:/3ds/LionDen/diagnostics.log", "a");
+  if (!log) return;
+  fprintf(log, "%llu %s\n", (unsigned long long)osGetTime(), stage);
+  fclose(log);
 }
 
-static int finish_mode(int result) {
-  // Only an explicit B on a mode's home screen should relaunch the CIA.
-  // Both modes have released their graphics and worker resources here.
-  if (return_to_launcher && result == 0 && !aptShouldClose())
+extern "C" void lionden_back(void) {
+  return_to_launcher = true;
+  lionden_trace("return to launcher requested");
+}
+
+static int finish_mode(int result, bool video) {
+  lionden_trace("mode cleanup finished");
+  if (!return_to_launcher || result != 0 || aptShouldClose() || envIsHomebrew())
+    return result;
+
+  // Show the chooser immediately after normal mode shutdown. Do not rely on
+  // an APT jump just to navigate back. Starting a mode still needs a fresh
+  // process because each upstream subsystem owns non-reentrant global state.
+  gfxInitDefault();
+  lionden_trace("returned to launcher");
+  const int next = LionDenMenu(video);
+  gfxExit();
+  if (next >= 0 && !aptShouldClose()) {
+    const auto intent = lionden::MakeRelaunchIntent(next);
+    aptClearChainloader();
     aptSetChainloaderToSelf();
+    aptSetChainloaderArgs(&intent, sizeof intent, nullptr);
+    lionden_trace(next == 1 ? "relaunch anime requested" : "relaunch manga requested");
+  }
   return result;
 }
 int main(int argc, char **argv) {
+  mkdir("sdmc:/3ds", 0777);
+  mkdir("sdmc:/3ds/LionDen", 0777);
+  lionden_trace("application start");
   boot_trace::Boot("main entry");
   // Initialize 3DS services
   boot_trace::Boot("before gfxInitDefault");
   gfxInitDefault();
   bool is_new_3ds = false;
   APT_CheckNew3DS(&is_new_3ds);
-  const int mode = LionDenMenu(is_new_3ds);
+  int mode = -1;
+  if (!envIsHomebrew()) {
+    lionden::RelaunchIntent intent{};
+    bool received = false;
+    const Result rc = APT_ReceiveDeliverArg(&intent, sizeof intent, nullptr, nullptr, &received);
+    mode = lionden::RelaunchMode(intent, R_SUCCEEDED(rc) && received, is_new_3ds);
+  }
+  if (mode < 0) mode = LionDenMenu(is_new_3ds);
   if (mode < 0) { gfxExit(); return 0; }
-  if (mode == 1 && is_new_3ds) return finish_mode(lionden_anime_main(argc, argv));
+  // Don't deliver the chooser's confirmation/return press to a mode on entry.
+  while (aptMainLoop()) {
+    hidScanInput();
+    if (!(hidKeysHeld() & (KEY_A | KEY_B | KEY_START | KEY_TOUCH))) break;
+    gspWaitForVBlank();
+  }
+  if (aptShouldClose()) { gfxExit(); return 0; }
+  if (mode == 1 && is_new_3ds) {
+    lionden_trace("start anime mode");
+    // Let Ani3DS perform its original graphics init on a clean framebuffer.
+    gfxExit();
+    return finish_mode(lionden_anime_main(argc, argv), is_new_3ds);
+  }
+  lionden_trace("start manga mode");
   boot_trace::Boot("after gfxInitDefault");
   screen_idle::InitPlatform();
   aptHook(&g_early_apt_hook_cookie, EarlyAptHook, NULL);
@@ -267,5 +316,5 @@ int main(int argc, char **argv) {
   boot_trace::Boot("after gfxExit");
   ShutdownTrace("SHUTDOWN returning normally");
   boot_trace::Boot("returning normally");
-  return finish_mode(result);
+  return finish_mode(result, is_new_3ds);
 }

@@ -552,7 +552,7 @@ void lines(Canvas&c,int x,int y,string text,const ink::Font &font,int width,int 
   text=trimCopy(text.substr(end));y+=step;
  }
 }
-void info(string s,string note,string help){
+void info(string s,string note,string help,string help2=""){
  note=tr(note);help=tr(help);
  Canvas t(GFX_TOP);t.rect(0,0,400,240,bg);
  string u=owner(s);
@@ -587,7 +587,8 @@ void info(string s,string note,string help){
  }
  t.rect(0,26,400,1,0x292831);strip.draw(t);
  t.rect(0,212,400,28,0x111116);
- t.type(12,219,help,white,ink::small,386);
+ t.type(12,help2.empty()?219:213,help,white,ink::small,386);
+ if(!help2.empty())t.type(12,226,tr(help2),red,ink::small,386);
 }
 void present(){gfxFlushBuffers();gfxSwapBuffers();}
 void gridPredict18(const string &,const string &,bool);

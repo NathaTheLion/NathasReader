@@ -99,7 +99,7 @@ string menu(){
   if(!feedK.empty()&&mode!=2){rows.push_back(feedK);heads.push_back("Novedades / MangaKatana");}
   if(rows.empty()){rows.push_back({"Buscar manga"});heads.push_back("Explorar");}
   shelf=min(shelf,(int)rows.size()-1);
-  List settings={"Fuente   /   "+modes[mode],"Abrir guardados","Comprobar fuentes",string("Logs de prueba   /   ")+(audit19::logging23()?"ON":"OFF"),"Idioma / Language","Salir de LionDen"};
+  List settings={"Fuente   /   "+modes[mode],"Abrir guardados","Comprobar fuentes",string("Logs de prueba   /   ")+(audit19::logging23()?"ON":"OFF"),"Idioma / Language",envIsHomebrew()?"Salir de LionDen":"Volver a LionDen"};
   List&v=tab==0?rows[shelf]:tab==1?results:tab==2?hist:tab==3?files:settings;
   int &p=cursor[tab];p=max(0,min(p,(int)v.size()-1));
   int first=tab==4?max(0,p-4):tab==0?max(0,p-3):tab==1?p/8*8:p/3*3;
@@ -117,7 +117,7 @@ string menu(){
     string item=v.empty()?"":v[p];
     string desc=tab==4?item:tab==0?heads[shelf]:tab==1?"Resultados":tab==2?"Historial":"Descargas";
     if(item.empty())desc=tab==1?"X  Buscar manga":"Sin capitulos";
-    info(tab==4||item=="Buscar manga"?"":item,desc,tab==4?"A Cambiar   B Inicio   START Salir":tab==3?"Y Eliminar   A Abrir   L/R Pestanas":historyTab?"A Continuar   Y Capitulos   B Atras":"L/R Pestanas   X Buscar   A Abrir   B Atras");
+    info(tab==4||item=="Buscar manga"?"":item,desc,tab==4?"A Cambiar   B Inicio":tab==3?"Y Eliminar   A Abrir   L/R Pestanas":historyTab?"A Continuar   Y Capitulos   B Atras":"L/R Pestanas   X Buscar   A Abrir   B Atras",envIsHomebrew()?"START Salir":tab==0?"B / START Volver a LionDen":"START Volver a LionDen");
     if(tab==0&&item=="Buscar manga"){
      box(b,10,39,300,30,0x222222,12);
      b.label(21,50,"X",red);b.label(42,50,tr("Buscar manga..."));
@@ -155,7 +155,7 @@ string menu(){
     bar(b);present();loader.painted();dirty=false;
    }
    gspWaitForVBlank();hidScanInput();u32 k=hidKeysDown(),r=k|hidKeysDownRepeat();
-   if(k&KEY_START)return "";
+   if(k&KEY_START){lionden_back();return "";}
    if(k&KEY_B){if(tab==0){lionden_back();return "";}tab=0;dirty=true;break;}
    if(k&(KEY_L|KEY_R)){tab=(tab+((k&KEY_R)?1:4))%5;dirty=true;break;}
    if(tab==3&&(k&KEY_Y)&&!v.empty()){
@@ -199,7 +199,7 @@ string menu(){
     if(!grid&&tab!=4)audit19::begin(grid?"grid":tab==3?"local":historyTab?(locals.count(v[p])?"history_local":"history"):"menu");
     dirty=true;loader.clear();if(grid)gridCancel18();
     if(tab==4){
-     if(p==5)return "";
+     if(p==5){lionden_back();return "";}
      if(p==4){chooseLanguage(false);break;}
      if(p==2){prediction17.reset();diagnostics23(net);break;}
      if(p==3){audit19::flushAll();audit19::toggle23();break;}

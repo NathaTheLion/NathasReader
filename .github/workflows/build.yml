@@ -18,7 +18,8 @@ jobs:
       - name: Test launcher and reader on host
         run: |
           bash -n build-anime.sh
-          python3 -m py_compile package-lionden.py
+          python3 -m py_compile package-lionden.py scripts/patch_ani3ds.py check_cia.py
+          python3 -m unittest discover -s tests -p test_check_cia.py
           g++ -std=c++17 -Iinclude tests/test_lionden.cpp -o /tmp/lionden-test
           /tmp/lionden-test
           g++ -std=c++17 -Iinclude tests/test_pdf_view_utils.cpp source/formats/common/pdf_view_utils.cpp -o /tmp/nathas-zoom-test
@@ -67,4 +68,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "LionDen ${GITHUB_REF_NAME#lionden-v} (alpha)" --notes 'Experimental New 3DS build. Replaces Natha Reader on install. CIA: press B on either mode home screen to return to LionDen. Includes corresponding source. Install CIA via FBI or use the 3DSX with Homebrew Launcher. Scan the supplied QR in FBI Remote Install. Hardware verification is pending.' LionDen.cia LionDen.3dsx LionDen-HBL.zip LionDen-source.tar.gz SHA256SUMS LionDen-FBI-QR.png
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "LionDen ${GITHUB_REF_NAME#lionden-v} (alpha)" --notes 'Experimental New 3DS build. Replaces Natha Reader on install. CIA: START from a main browsing tab (or B on Home) returns to LionDen; confirm in Anime mode. Includes corresponding source. Install CIA via FBI or use the 3DSX with Homebrew Launcher. Scan the supplied QR in FBI Remote Install. Hardware verification is pending; crash-stage log: /3ds/LionDen/diagnostics.log.' LionDen.cia LionDen.3dsx LionDen-HBL.zip LionDen-source.tar.gz SHA256SUMS LionDen-FBI-QR.png

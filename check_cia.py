@@ -12,5 +12,9 @@ def verify(d):
  offset=align(start+tmd)
  if d[offset+256:offset+260]!=b'NCCH':raise ValueError('NCCH ausente')
  if d[offset+280:offset+288][::-1].hex().upper()!=tid:raise ValueError('ID NCCH diferente')
+ # The unencrypted NCCH exheader begins at +0x200. Its SCI dependency
+ # table starts at +0x40 and contains 48 little-endian module IDs.
+ deps=struct.unpack_from('<48Q',d,offset+0x200+0x40)
+ if 0x0004013020004102 not in deps:raise ValueError('CIA missing New 3DS MVD hardware decoder dependency')
  print('CIA verificada. Title ID',tid)
 if __name__=='__main__':verify(Path('LionDen.cia').read_bytes())

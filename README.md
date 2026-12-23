@@ -1,10 +1,16 @@
-# LionDen — v0.3.0 Alpha
+# LionDen - v0.3.2 Alpha
 
 A Nintendo 3DS homebrew manga reader and anime player forked from [Manga3DS v0.1.1](https://github.com/comadrejarottingitself/Manga3DS/tree/v0.1.1), with the original layout, original source integration and a gold/black interface.
 
 ## Choose a mode
 
-Tap Manga or Anime, or use Left/Right and A. B or START exits the launcher. On CIA, press B at the Manga or Anime home screen to return to the launcher via automatic soft reset. Finish active downloads first. On 3DSX, exit and reopen to change modes. Anime uses [ani3ds by affemitwaffe091](https://github.com/affemitwaffe091/ani3ds/tree/e037ae1e366cc69cb26f0890488bf260061e960c) and requires a New 3DS, New 3DS XL or New 2DS XL. Its settings and downloads use the existing ani3ds SD directory. Old models offer Manga only. This experimental build uses the same Title ID as Natha’s Reader and updates it in place. Back up your SD data before testing.
+Tap Manga or Anime, or use Left/Right and A. B or START exits the launcher. On CIA, press START from a main browsing tab (or B on Home); in Anime, confirm the return dialog with A. Manga also has a Return to LionDen entry in Settings. Returning shows the chooser after normal cleanup, while choosing the next mode requests a fresh process via APT to isolate the two engines. If the relaunch does not carry the selection, choose the mode again from the launcher. Finish active downloads first. On 3DSX, exit and reopen to change modes. Anime uses [ani3ds by affemitwaffe091](https://github.com/affemitwaffe091/ani3ds/tree/e037ae1e366cc69cb26f0890488bf260061e960c) and requires a New 3DS, New 3DS XL or New 2DS XL. Its settings and downloads use the existing ani3ds SD directory. Old models offer Manga only. This experimental build uses the same Title ID as Natha's Reader and updates it in place. Back up your SD data before testing.
+
+### v0.3.2 hardware verification
+
+- The CIA requests the MVD video decoder system-module dependency used by upstream Ani3DS. Packaging checks the actual NCCH exheader for it.
+- The player initializes its own graphics after LionDen releases the launcher's graphics.
+- If playback causes a system restart, copy `/3ds/LionDen/diagnostics.log` from the SD card. It contains fixed playback and navigation stage markers (no stream URLs or titles). Also try the standalone Ani3DS v0.4.0 CIA on the same console and with the same playback settings to distinguish integration faults from upstream ones. Hardware playback and APT relaunch are not yet verified.
 
 The build script fetches pinned ani3ds and FFmpeg sources and compiles both into LionDen. The release source archive includes both original source archives in .lionden for rebuilding. See the included ani3ds LICENSE (GPLv3), disclaimer.md and FFmpeg COPYING files. Building also requires curl, pkg-config and the 3ds-libjpeg-turbo portlib.
 

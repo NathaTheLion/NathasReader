@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <vector>
+#include "lionden_navigation.h"
 namespace m3 {
 using namespace std;
 namespace ink {const int large=1;}
@@ -32,6 +33,14 @@ unsigned hidKeysDown(){auto k=keys.front();keys.erase(keys.begin());return k;}
 void hidTouchRead(touchPosition *t){*t=tap;}
 #include "lionden_menu.inc"
 int main(){
+ using namespace lionden;
+ assert(RelaunchMode(MakeRelaunchIntent(0),true,false)==0);
+ assert(RelaunchMode(MakeRelaunchIntent(1),true,true)==1);
+ assert(RelaunchMode(MakeRelaunchIntent(1),true,false)==-1);
+ assert(RelaunchMode(MakeRelaunchIntent(0),false,true)==-1);
+ assert(RelaunchMode(MakeRelaunchIntent(2),true,true)==-1);
+ assert(RelaunchMode({0,1,0},true,true)==-1);
+ assert(RelaunchMode({kRelaunchMagic,2,0},true,true)==-1);
  keys={KEY_A};assert(LionDenMenu(true)==0);
  keys={KEY_RIGHT,KEY_A};assert(LionDenMenu(true)==1);
  keys={KEY_LEFT,KEY_A};assert(LionDenMenu(false)==0);

@@ -12,7 +12,7 @@ int LionDenMenu(bool video) {
    const string hint=selected?"Watch anime":"Read manga";
    top.label((400-Canvas::width(hint))/2,192,hint,white);
    if(!envIsHomebrew()){
-    const string back="B on Home returns to LionDen";
+    const string back="B on Home / START returns to LionDen";
     top.label((400-Canvas::width(back))/2,215,back,muted);
    }
    bot.rect(0,0,320,240,bg);
