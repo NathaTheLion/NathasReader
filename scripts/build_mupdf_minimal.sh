@@ -7,7 +7,9 @@ ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 MUPDF_DIR="$ROOT/third_party/mupdf"
 OUT_DIR="$MUPDF_DIR/build/3ds-minimal"
 MAKE_BIN="${MAKE:-make}"
-: "${DEVKITARM:=/opt/devkitpro/devkitARM}"
+: "${DEVKITPRO:=/opt/devkitpro}"
+: "${DEVKITARM:=$DEVKITPRO/devkitARM}"
+PORTLIBS="$DEVKITPRO/portlibs/3ds"
 
 CC_BIN="$DEVKITARM/bin/arm-none-eabi-gcc"
 CXX_BIN="$DEVKITARM/bin/arm-none-eabi-g++"
@@ -34,12 +36,15 @@ cd "$MUPDF_DIR"
   barcode=no \
   tofu=yes \
   tofu_cjk=yes \
-  clean >/dev/null 2>&1 || true
+  clean >/dev/null 2>&1
 
 # Unset MAKEFLAGS so the outer make's -jN does not propagate into the mupdf
 # sub-make and cause directory creation race conditions (e.g. libjpeg).
 unset MAKEFLAGS
 
+# Anime uses the devkitPro libturbojpeg archive, which also supplies libjpeg's
+# standard API. MuPDF must use the same headers and allocator instead of
+# building its vendored JPEG implementation and custom jmemcust allocator.
 "$MAKE_BIN" \
   build=release \
   OUT=build/3ds-minimal \
@@ -59,6 +64,9 @@ unset MAKEFLAGS
   barcode=no \
   tofu=yes \
   tofu_cjk=yes \
+  USE_SYSTEM_LIBJPEG=yes \
+  SYS_LIBJPEG_CFLAGS="-I$PORTLIBS/include" \
+  SYS_LIBJPEG_LIBS="-L$PORTLIBS/lib -lturbojpeg" \
   CC="$CC_BIN" \
   CXX="$CXX_BIN" \
   AR="$AR_BIN" \

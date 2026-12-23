@@ -7,7 +7,9 @@ OUTDIR="$ROOT/build-tests/mupdf"
 PDFDIR="$OUTDIR/pdf"
 mkdir -p "$OUTDIR" "$PDFDIR"
 
-ARM_GCC="/opt/devkitpro/devkitARM/bin/arm-none-eabi-gcc"
+: "${DEVKITPRO:=/opt/devkitpro}"
+: "${DEVKITARM:=$DEVKITPRO/devkitARM}"
+ARM_GCC="$DEVKITARM/bin/arm-none-eabi-gcc"
 if [ ! -x "$ARM_GCC" ]; then
   if command -v arm-none-eabi-gcc >/dev/null 2>&1; then
     ARM_GCC="$(command -v arm-none-eabi-gcc)"
@@ -20,6 +22,7 @@ fi
 cat >"$OUTDIR/test_mupdf_link.c" <<'EOF'
 #include <mupdf/fitz.h>
 #include <mupdf/pdf.h>
+#include <turbojpeg.h>
 
 #include <stdio.h>
 
@@ -34,6 +37,10 @@ int main(void) {
   fz_rect bounds;
   fz_irect bbox;
   int page_count = 0;
+  tjhandle jpeg = tjInitDecompress();
+  if (!jpeg)
+    return 3;
+  tjDestroy(jpeg);
 
   ctx = fz_new_context(NULL, NULL, FZ_STORE_DEFAULT);
   if (!ctx)
@@ -65,12 +72,14 @@ sh "$ROOT/scripts/build_mupdf_minimal.sh"
 "$ARM_GCC" \
   -D__3DS__ -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft \
   -I"$ROOT/third_party/mupdf/include" \
+  -I"$DEVKITPRO/portlibs/3ds/include" \
   "$OUTDIR/test_mupdf_link.c" \
+  -L"$DEVKITPRO/libctru/lib" \
+  -L"$DEVKITPRO/portlibs/3ds/lib" \
+  -Wl,--start-group -lturbojpeg \
   "$ROOT/third_party/mupdf/build/3ds-minimal/libmupdf.a" \
   "$ROOT/third_party/mupdf/build/3ds-minimal/libmupdf-third.a" \
-  -L/opt/devkitpro/libctru/lib \
-  -L/opt/devkitpro/portlibs/3ds/lib \
-  -specs=3dsx.specs -lctru -lm \
+  -specs=3dsx.specs -lctru -lm -Wl,--end-group \
   -o "$OUTDIR/test_mupdf_link.elf"
 
 test -f "$OUTDIR/test_mupdf_link.elf"
