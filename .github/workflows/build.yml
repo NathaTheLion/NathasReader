@@ -31,6 +31,10 @@ jobs:
           gcc -Iinclude -Ithird_party/expat -DXML_STATIC -DDSLIBRIS_EXPAT_ENABLE_DTD=0 -DDSLIBRIS_EXPAT_ENABLE_NS=0 -c third_party/expat/xmltok.c -o /tmp/lionden-xmltok.o
           g++ -std=c++11 -Iinclude -Ithird_party/expat -DXML_STATIC tests/test_lionden_book_catalog.cpp /tmp/lionden-xmlparse.o /tmp/lionden-xmlrole.o /tmp/lionden-xmltok.o -o /tmp/lionden-books-test
           /tmp/lionden-books-test
+          g++ -std=c++11 -Iinclude tests/test_lionden_novels.cpp -o /tmp/lionden-novels-test
+          /tmp/lionden-novels-test
+          g++ -std=c++11 -Iinclude -Ithird_party/expat -DXML_STATIC tests/test_lionden_novel_flow.cpp -o /tmp/lionden-novel-flow-test
+          /tmp/lionden-novel-flow-test
       - name: Compile with devkitARM
         run: |
           docker run --rm -v "$PWD:/project" -w /project devkitpro/devkitarm:20260610 bash -euc '

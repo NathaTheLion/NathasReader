@@ -19,6 +19,7 @@ inline string Trim(string s){
 inline string TrustedUrl(string s) {
  const string host="https://www.gutenberg.org";
  if(Starts(s,"http://www.gutenberg.org/"))s=host+s.substr(sizeof("http://www.gutenberg.org")-1);
+ else if(Starts(s,"http://gutenberg.org/"))s=host+s.substr(sizeof("http://gutenberg.org")-1);
  else if(Starts(s,"https://gutenberg.org/"))s=host+s.substr(sizeof("https://gutenberg.org")-1);
  else if(Starts(s,"/")&&!Starts(s,"//"))s=host+s;
  if(!Starts(s,host+"/")||s.size()>1024||s.find_first_of("\r\n\t \\#")!=string::npos||
@@ -26,7 +27,20 @@ inline string TrustedUrl(string s) {
  return s;
 }
 inline string Id(const string &value){
- string s=TrustedUrl(Trim(value)),prefix="https://www.gutenberg.org/ebooks/";
+ // Search entries use a URL; acquisition feeds can use a versioned URN
+ // such as urn:gutenberg:1234:3 for the same book's alternate formats.
+ string raw=Trim(value);
+ if(Starts(raw,"urn:gutenberg:")){
+  string part=raw.substr(sizeof("urn:gutenberg:")-1);
+  size_t end=part.find(':');string id=part.substr(0,end);
+  if(id.empty()||id[0]=='0'||id.size()>9||id.find_first_not_of("0123456789")!=string::npos)return "";
+  if(end!=string::npos){
+   string version=part.substr(end+1);
+   if(version.empty()||version.size()>9||version.find_first_not_of("0123456789")!=string::npos)return "";
+  }
+  return id;
+ }
+ string s=TrustedUrl(raw),prefix="https://www.gutenberg.org/ebooks/";
  if(!Starts(s,prefix))return "";
  s=s.substr(prefix.size());size_t end=s.find_first_not_of("0123456789");
  string id=s.substr(0,end);
@@ -82,7 +96,7 @@ struct Parser {
    }
    if(n=="link"&&p.depth==p.entryDepth+1){
     string rel=Attr(attrs,"rel"),type=Attr(attrs,"type"),url=TrustedUrl(Attr(attrs,"href"));
-    if(p.item.epub.empty()&&!url.empty()&&Starts(rel,"http://opds-spec.org/acquisition")&&Starts(type,"application/epub+zip"))
+    if(p.item.epub.empty()&&!url.empty()&&(Starts(rel,"http://opds-spec.org/acquisition")||Starts(rel,"https://opds-spec.org/acquisition"))&&Starts(type,"application/epub+zip"))
      p.item.epub=url;
    }
   }else if(p.depth==2&&n=="link"&&Attr(attrs,"rel")=="next"){
@@ -103,9 +117,12 @@ struct Parser {
   if(p.depth==p.entryDepth){
    p.item.id=Id(p.rawId);p.item.title=Trim(p.item.title);
    p.item.author=Trim(p.item.author.empty()?p.authorFallback:p.item.author);
-   if(p.feed.entries.size()<100&&!p.item.id.empty()&&!p.item.title.empty()&&
-      std::none_of(p.feed.entries.begin(),p.feed.entries.end(),[&](const Entry &e){return e.id==p.item.id;}))
-    p.feed.entries.push_back(p.item);
+   if(!p.item.id.empty()&&!p.item.title.empty()){
+    auto existing=std::find_if(p.feed.entries.begin(),p.feed.entries.end(),[&](const Entry &e){return e.id==p.item.id;});
+    if(existing==p.feed.entries.end()){
+     if(p.feed.entries.size()<100)p.feed.entries.push_back(p.item);
+    }else if(existing->epub.empty()&&!p.item.epub.empty())existing->epub=p.item.epub;
+   }
    p.entryDepth=0;
   }
   --p.depth;

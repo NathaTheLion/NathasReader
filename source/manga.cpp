@@ -11,6 +11,7 @@
 #include <minizip/zip.h>
 #include <minizip/unzip.h>
 #include "lionden_book_catalog.h"
+#include "lionden_novels.h"
 #include "shared/app_flow_utils.h"
 #include <unistd.h>
 #include <cstdio>
@@ -65,7 +66,7 @@ int pick(string title,const List&items,int&pos,string tip="",string detail="",u3
  pos=min(max(0,pos),(int)items.size()-1);
  bool dirty=true;
  while(aptMainLoop()){
-  if(dirty)display(title,items,pos,tip,title=="Capitulos"?detail+"   /   "+items[pos]:detail);
+  if(dirty)display(title,items,pos,tip,(title=="Capitulos"||starts(title,"Chapters "))?detail+"   /   "+items[pos]:detail);
   else gspWaitForVBlank();
   hidScanInput();u32 k=hidKeysDown(),r=hidKeysDownRepeat()|k;
   if(k&KEY_START){stop=true;return -1;}
@@ -649,5 +650,8 @@ void MangaOpenResult(int result, const std::string &target){
 
 std::string BooksMenu(){return m3::booksMenu();}
 void BooksOpenResult(int result, const std::string &target){
- if(result!=0)m3::notice("Could not open book: "+target+" / Error "+std::to_string(result));
+ if(result!=0){
+  m3::novelReturnToChapters=false;
+  m3::notice("Could not open novel/book: "+target+" / Error "+std::to_string(result));
+ }
 }

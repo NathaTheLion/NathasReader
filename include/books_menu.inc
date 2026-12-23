@@ -131,6 +131,9 @@ static string browseBooks(Network &net){
     Feed detail;
     if(fetchBooks(net,DetailUrl(b.id),detail)){
      for(const Entry &entry:detail.entries)if(entry.id==b.id){url=entry.epub;break;}
+    }else{
+     if(!cancel&&!stop)notice("Could not load ebook download options. Try again later.");
+     cancel=false;continue;
     }
     if(cancel){cancel=false;continue;}
    }
@@ -146,25 +149,51 @@ static string browseBooks(Network &net){
  }
  return "";
 }
+#include "novelfull_menu.inc"
+
 static string booksMenu(){
  using namespace lionden_books;
  stop=false;cancel=false;hidSetRepeatParameters(20,5);
  auto language=load("language");english=language.empty()||language[0]=="en";
  Network net;int pos=0;
+ loadNovelResume();
+ // Returning from a chapter reopens its previously cached list page.
+ if(novelReturnToChapters&&novelLast.valid()){
+  novelReturnToChapters=false;
+  string file=novelChapters(net,novelLast.series,novelLast.title,novelLast.page,novelLast.chapter);
+  if(!file.empty())return file;
+ }
  while(!stop&&aptMainLoop()){
   cancel=false;
-  int action=pick("Books",{"Search online books","Downloaded / imported books","Return to Lion's Den"},pos,"A Select / B Back");
-  if(action<0||action==2){if(!aptShouldClose())lionden_back();return "";}
-  if(action==0){
-   string file=browseBooks(net);if(!file.empty())return file;
-  }else{
-   List files=bookFiles(),labels;
-   for(const auto &file:files)labels.push_back(bookLocalLabel(file));
-   if(files.empty()){notice("No books yet. Search online or copy EPUB/PDF/TXT files into the manga3ds/book folder.");continue;}
+  List labels={"Popular novels","Search NovelFull"};
+  const bool hasResume=novelLast.valid();
+  if(hasResume)labels.push_back("Continue: "+novelLast.title);
+  const int offline=(int)labels.size();
+  labels.push_back("Offline novels / books");
+  const int classics=(int)labels.size();
+  labels.push_back("Gutenberg classic books");
+  labels.push_back("Return to Lion's Den");
+  int action=pick("Novels",labels,pos,"A Select / B Back");
+  if(action<0||action==(int)labels.size()-1){if(!aptShouldClose())lionden_back();return "";}
+  string file;
+  if(action==0||action==1)file=browseNovels(net,action==0);
+  else if(hasResume&&action==2){
+   // Last chapter is a local TXT when downloaded, so this also works offline.
+   const NovelResume last=novelLast;
+   int next=0;
+   int chosen=pick("Continue novel",{"Read last chapter","Chapter list","Back"},next,"A Select / B Back",last.title+"\n"+last.chapterTitle);
+   if(chosen==0)file=openNovelChapter(net,last);
+   else if(chosen==1)file=novelChapters(net,last.series,last.title,last.page,last.chapter);
+  }else if(action==classics)file=browseBooks(net);
+  else if(action==offline){
+   List files=bookFiles(),localLabels;
+   for(const auto &name:files)localLabels.push_back(bookLocalLabel(name));
+   if(files.empty()){notice("No downloaded novels yet. Search NovelFull or import EPUB/PDF/TXT files.");continue;}
    int localPos=0;
-   int selected=pick("Offline books",labels,localPos,"A Read / B Back");
-   if(selected>=0)return files[selected];
+   int selected=pick("Offline novels / books",localLabels,localPos,"A Read / B Back");
+   if(selected>=0)file=files[selected];
   }
+  if(!file.empty())return file;
  }
  if(!aptShouldClose())lionden_back();
  return "";

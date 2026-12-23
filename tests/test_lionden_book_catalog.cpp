@@ -4,6 +4,9 @@ using namespace lionden_books;
 int main(){
  assert(Id("http://www.gutenberg.org/ebooks/1342.opds")=="1342");
  assert(Id("https://www.gutenberg.org/ebooks/42")=="42");
+ assert(Id("urn:gutenberg:42:3")=="42");
+ assert(Id("urn:gutenberg:42")=="42");
+ assert(Id("urn:gutenberg:42:evil").empty());
  assert(Id("https://www.gutenberg.org.evil/ebooks/42").empty());
  assert(Id("https://www.gutenberg.org/ebooks/42/../10").empty());
  assert(TrustedUrl("//evil.com/1").empty());
@@ -28,6 +31,12 @@ int main(){
  assert(f.entries[1].epub.empty()&&f.entries[1].author=="Author");
  assert(f.next=="https://www.gutenberg.org/ebooks/search.opds/?query=pride&start_index=26");
  assert(Parse(R"(<entry><id>https://www.gutenberg.org/ebooks/2.opds</id><title>Book</title></entry>)",f)&&f.entries.size()==1);
+ // The detail feed has separate entries for format variants, identified by URN.
+ assert(Parse(R"(<feed><entry><id>urn:gutenberg:42:1</id><title>Fixture Book</title>
+ <link rel="http://opds-spec.org/acquisition" type="application/x-mobipocket-ebook" href="/ebooks/42.kindle.images"/></entry>
+ <entry><id>urn:gutenberg:42:3</id><title>Fixture Book</title>
+ <link rel="http://opds-spec.org/acquisition" type="application/epub+zip" href="/ebooks/42.epub.images"/></entry></feed>)",f));
+ assert(f.entries.size()==1&&f.entries[0].id=="42"&&f.entries[0].epub=="https://www.gutenberg.org/ebooks/42.epub.images");
  assert(!Parse("<html></html>",f)&&f.entries.empty());
  assert(!Parse("<feed><entry>",f)&&f.entries.empty());
  assert(!Parse("<!DOCTYPE feed [<!ENTITY x 'test'>]><feed>&x;</feed>",f));

@@ -1,10 +1,18 @@
-# Lion's Den - v0.4.0 Alpha
+# Lion's Den - v0.4.1 Alpha
 
 A Nintendo 3DS homebrew manga/manhwa reader, ebook reader and anime player forked from [Manga3DS v0.1.1](https://github.com/comadrejarottingitself/Manga3DS/tree/v0.1.1), with the original layout, original source integration and a gold/black interface.
 
 ## Choose a mode
 
-Tap Manga, Anime or Books, or use Left/Right and A. B or START exits the launcher. On CIA, press START from a main browsing tab (or B on Home); in Anime, confirm the return dialog with A. Manga also has a Return to LionDen entry in Settings. Returning shows the chooser after normal cleanup, while choosing the next mode requests a fresh process via APT to isolate the two engines. If the relaunch does not carry the selection, choose the mode again from the launcher. Finish active downloads first. On 3DSX, exit and reopen to change modes. Anime uses [ani3ds by affemitwaffe091](https://github.com/affemitwaffe091/ani3ds/tree/e037ae1e366cc69cb26f0890488bf260061e960c) and requires a New 3DS, New 3DS XL or New 2DS XL. Its settings and downloads use the existing ani3ds SD directory. Old models offer Manga and Books. This experimental build uses the same Title ID as Natha's Reader and updates it in place. Back up your SD data before testing.
+Tap Manga, Anime or Novels, or use Left/Right and A. B or START exits the launcher. On CIA, press START from a main browsing tab (or B on Home); in Anime, confirm the return dialog with A. Manga also has a Return to LionDen entry in Settings. Returning shows the chooser after normal cleanup, while choosing the next mode requests a fresh process via APT to isolate the two engines. If the relaunch does not carry the selection, choose the mode again from the launcher. Finish active downloads first. On 3DSX, exit and reopen to change modes. Anime uses [ani3ds by affemitwaffe091](https://github.com/affemitwaffe091/ani3ds/tree/e037ae1e366cc69cb26f0890488bf260061e960c) and requires a New 3DS, New 3DS XL or New 2DS XL. Its settings and downloads use the existing ani3ds SD directory. Old models offer Manga and Novels. This experimental build uses the same Title ID as Natha's Reader and updates it in place. Back up your SD data before testing.
+
+### v0.4.1 Novels
+
+- The Books mode is now **Novels**, with NovelFull as the primary title-search and popularity catalog. Select Popular novels or Search NovelFull, then select a title and chapter. Chapter indexes are loaded in pages; use the page navigation entries or jump to a chapter-list page.
+- A selected chapter is converted into plain UTF-8 text and saved individually as a local TXT file, then opened in the native 3DSLibris reader. No third-party chapter content is bundled in Lion's Den. Only access and save titles you are authorized to read. Images, rich HTML formatting and batch downloads are not supported by this adapter.
+- Press START to return from a chapter to its chapter list. Continue remembers the most recently selected NovelFull chapter, while Offline novels / books lists the cached chapters and imported local documents. Existing files, reader settings and the installed title ID remain unchanged.
+- Gutenberg remains a secondary classics catalog. Its EPUB acquisition-feed parser now accepts versioned Gutenberg URNs as well as search-result URLs, and merges alternate format entries for the same title. This addresses a likely cause of the reported missing EPUB links. Actual downloads still require testing.
+- Host fixtures exercise popular-list browsing, chapter extraction, caching, reopening offline, persisted continue data, pagination and the Gutenberg format-variant regression. Live NovelFull response compatibility, network access and real-console reading require verification.
 
 ### v0.4.0 Books and Manhwa
 
@@ -12,7 +20,7 @@ Tap Manga, Anime or Books, or use Left/Right and A. B or START exits the launche
 - **Downloaded / imported books** lists the existing reader-supported text/ebook formats (e.g. DRM-free EPUB, TXT, PDF, FB2, MOBI, RTF, DOCX and ODT) in the root of the existing manga3ds/book directory. Copy your own light novels there. The native 3DSLibris reader provides page navigation, text settings and bookmarks; START returns from reading to Books, then B returns to the chooser on CIA.
 - In Manga, open the Search tab and press Y or tap **Manhwa** to browse the existing MangaKatana manhwa category. Use the same chapters, streaming and download flow as manga.
 - In the CBZ reader, Y selects the closest safe width-fitting zoom preset and moves to the top of the current image. This is a shortcut for vertical strips, not full continuous scrolling; very long images are subject to existing image dimension and zoom limits. A returns to whole-page fit.
-- Gutenberg supplies public-domain and other authorized titles. Check rights in your location. Modern light-novel online catalogs and a unified Library of favourites, progress and offline reading are planned separately. Gutenberg plans to retire its XML OPDS catalog in 2027, so future catalog migration is also required.
+- Gutenberg supplies public-domain and other authorized titles. Check rights in your location. Modern novel discovery was added in v0.4.1; a unified Library of favourites, progress and offline reading is planned separately. Gutenberg plans to retire its XML OPDS catalog in 2027, so future catalog migration is also required.
 - Host tests cover navigation, width-fit calculation, and catalog parsing; live provider and real-console tests are still required.
 
 ### v0.3.5 playback and integration polish

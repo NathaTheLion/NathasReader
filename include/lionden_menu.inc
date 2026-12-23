@@ -15,7 +15,7 @@ int LionDenMenu(bool video, int previous_mode=-1) {
   if(dirty){
    bootFrame(36);
    Canvas top(GFX_TOP),bot(GFX_BOTTOM);
-   const string hint=selected==1?"Watch anime":selected==2?"Read books and novels":"Read manga and manhwa";
+   const string hint=selected==1?"Watch anime":selected==2?"Read novels and books":"Read manga and manhwa";
    top.label((400-Canvas::width(hint))/2,192,hint,white);
    if(!envIsHomebrew()){
     const string back="B on Home / START returns to Lion's Den";
@@ -42,7 +42,7 @@ int LionDenMenu(bool video, int previous_mode=-1) {
       bot.rect(cx+20-j,76+j/4,1,30,fg);
      }
     }
-    const string label=i==1?"Anime":i==2?"Books":"Manga";
+    const string label=i==1?"Anime":i==2?"Novels":"Manga";
     bot.type(cx-Canvas::width(label,ink::large)/2,130,label,fg,ink::large);
    }
    const string help=video?"A  Open      START  Exit":"Anime requires New 3DS or New 2DS XL";
